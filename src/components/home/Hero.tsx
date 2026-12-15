@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Award, Leaf, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Award, Leaf, ShieldCheck, Star } from "lucide-react";
 
 const flavours = [
   { name: "Chilli Dry Roasted" },
@@ -10,7 +10,7 @@ const flavours = [
 ];
 
 const trust = [
-  { icon: Sparkles, title: "Premium", label: "Hand-selected" },
+  { icon: Award, title: "Premium", label: "Hand-selected" },
   { icon: Leaf, title: "Natural", label: "Pure goodness" },
   { icon: ShieldCheck, title: "Perfect", label: "Crisp roast" },
 ];

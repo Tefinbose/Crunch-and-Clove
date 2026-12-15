@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Leaf, Sparkles } from "lucide-react";
+import { ArrowRight, Award, Leaf } from "lucide-react";
 
 const IMAGE =
   "https://images.unsplash.com/photo-1788632204414-82c18a1acd12?auto=format&fit=crop&w=1200&q=85";
@@ -12,7 +12,7 @@ const features = [
     text: "A celebration of flavour and thoughtfully selected ingredients.",
   },
   {
-    icon: Sparkles,
+    icon: Award,
     iconClass: "text-[#D4AF37]",
     title: "Quality In Every Bite",
     text: "Carefully presented products for a premium snacking experience.",

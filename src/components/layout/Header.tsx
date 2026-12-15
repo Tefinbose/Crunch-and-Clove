@@ -1,21 +1,21 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
-  Leaf,
   Menu,
   Search,
   ShoppingBag,
-  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useCart } from "@/components/store/CartProvider";
+import { CATALOG_PRODUCTS } from "@/lib/catalog";
 
 const navigation = [
   { label: "Home", href: "/" },
@@ -125,12 +125,12 @@ export default function Header({ cartCount }: { cartCount?: number }) {
     <>
       {/* Announcement strip scrolls naturally with the page to avoid layout jump */}
       <div className="border-b border-[#D4AF37]/15 bg-[#060606] text-white">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-2.5 px-3 py-2 sm:gap-3 sm:px-4">
-          <Leaf size={11} className="shrink-0 text-[#2E7D32]" />
+        <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-3 px-3 py-2 sm:px-4">
+          <span className="h-px w-4 bg-[#D4AF37]/40 sm:w-6" />
           <p className="whitespace-nowrap text-[9.5px] font-medium tracking-[2.4px] text-[#D4AF37] sm:text-[11px] sm:tracking-[4px]">
             PURELY CRAFTED — NATURALLY CRISP
           </p>
-          <Leaf size={11} className="shrink-0 -scale-x-100 text-[#2E7D32]" />
+          <span className="h-px w-4 bg-[#D4AF37]/40 sm:w-6" />
         </div>
       </div>
 
@@ -186,42 +186,49 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                           />
                         </Link>
 
-                        {/* Desktop collections popover */}
+                        {/* Desktop collections mega-menu with real product thumbnails */}
                         <div className="pointer-events-none invisible absolute left-0 top-full translate-y-2 pt-3 opacity-0 transition-[opacity,transform,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-                          <div className="w-80 overflow-hidden rounded-2xl border border-[#D4AF37]/25 bg-[#0B0B0B]/95 p-3 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.95)] backdrop-blur-xl">
-                            <p className="mb-2 flex items-center gap-2 px-2.5 pt-1 text-[10px] uppercase tracking-[3px] text-[#D4AF37]/80">
-                              <Sparkles size={11} />
-                              Signature Collections
-                            </p>
-                            <div className="space-y-1">
-                              {collections.map((c) => (
+                          <div className="w-[500px] overflow-hidden rounded-2xl border border-[#D4AF37]/25 bg-[#0B0B0B]/95 p-4 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.95)] backdrop-blur-xl">
+                            <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2.5">
+                              <p className="text-[10px] font-medium uppercase tracking-[3px] text-[#D4AF37]">
+                                Signature Collections
+                              </p>
+                              <span className="text-[10px] uppercase tracking-[2px] text-white/40">
+                                4 Varieties
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                              {CATALOG_PRODUCTS.map((item) => (
                                 <Link
-                                  key={c.slug}
-                                  href={`/shop?category=${c.slug}`}
-                                  className="group/item flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors duration-200 hover:bg-white/[0.06]"
+                                  key={item.slug}
+                                  href={`/shop?category=${item.category}`}
+                                  className="group/item flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition-colors duration-200 hover:border-[#D4AF37]/40 hover:bg-white/[0.06]"
                                 >
-                                  <Leaf
-                                    size={13}
-                                    className="shrink-0 text-[#D4AF37]/60 transition-colors group-hover/item:text-[#D4AF37]"
-                                  />
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block text-xs font-medium text-white transition-colors group-hover/item:text-[#D4AF37]">
-                                      {c.label}
+                                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#141414]">
+                                    <Image
+                                      src={item.image}
+                                      alt={item.name}
+                                      fill
+                                      sizes="48px"
+                                      className="object-cover transition-transform duration-300 group-hover/item:scale-105"
+                                    />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <span className="block truncate text-xs font-medium text-white transition-colors group-hover/item:text-[#D4AF37]">
+                                      {item.name}
                                     </span>
-                                    <span className="block truncate text-[11px] text-white/45">
-                                      {c.subtitle}
+                                    <span className="mt-0.5 block truncate text-[11px] text-white/45">
+                                      {item.tagline}
                                     </span>
-                                  </span>
-                                  <ArrowRight
-                                    size={13}
-                                    className="text-[#D4AF37] opacity-0 transition-[opacity,transform] duration-200 group-hover/item:translate-x-0.5 group-hover/item:opacity-100"
-                                  />
+                                  </div>
                                 </Link>
                               ))}
                             </div>
+
                             <Link
                               href="/shop"
-                              className="mt-2 flex items-center justify-between border-t border-white/10 px-2.5 pb-1 pt-2.5 text-[11px] font-medium uppercase tracking-[2px] text-[#D4AF37] transition-colors hover:text-[#F7E39A]"
+                              className="mt-3 flex items-center justify-between rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/[0.06] px-3.5 py-2.5 text-[11px] font-semibold uppercase tracking-[2px] text-[#D4AF37] transition-colors hover:bg-[#D4AF37] hover:text-black"
                             >
                               View All Products
                               <ArrowRight size={13} />

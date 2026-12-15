@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Suspense } from "react";
 import ShopCatalog from "@/components/store/ShopCatalog";
 
@@ -11,9 +12,18 @@ export const metadata: Metadata = {
 export default function ShopPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-[#0B0B0B] px-5 py-10 text-white sm:px-8 lg:px-16 lg:py-12">
-        <div className="pointer-events-none absolute -right-24 top-0 h-72 w-72 rounded-full bg-[#D4AF37]/10 blur-[120px]" />
-        <div className="mx-auto max-w-[1440px]">
+      <section className="relative isolate overflow-hidden border-b border-[#D4AF37]/20 bg-[#0B0B0B] px-5 py-12 text-white sm:px-8 lg:px-16 lg:py-16">
+        <Image
+          src="https://images.unsplash.com/photo-1718915873518-b4320be0a6b0?auto=format&fit=crop&w=1800&q=85"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="-z-20 object-cover opacity-35"
+        />
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#0B0B0B] via-[#0B0B0B]/85 to-[#0B0B0B]/40" />
+        <div className="pointer-events-none absolute -right-24 top-0 -z-10 h-72 w-72 rounded-full bg-[#D4AF37]/15 blur-[120px]" />
+        <div className="relative mx-auto max-w-[1440px]">
           <p className="flex items-center gap-3 text-[11px] uppercase tracking-[4px] text-[#D4AF37]">
             <span className="h-px w-8 bg-[#D4AF37]" />
             Signature Collection
