@@ -220,7 +220,7 @@ export default function Hero() {
 
                       {/* Mobile slide showcase card: clean photography with integrated prev/next */}
                       <div className="relative mt-5 overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#121212] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] lg:hidden">
-                        <div className="relative aspect-[16/10] w-full">
+                        <div className="relative aspect-[4/3] w-full sm:aspect-[16/9]">
                           {slides.map((slide, i) => (
                             <div
                               key={slide.badgeTitle}
@@ -317,19 +317,21 @@ export default function Hero() {
                               </div>
 
                               {/* Architectural trust strip */}
-                                <div className="mt-5 grid max-w-xl grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur sm:mt-6 sm:divide-x-0 sm:gap-3 sm:border-0 sm:bg-transparent sm:backdrop-blur-none">
+                                <div className="mt-4 grid max-w-xl grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10 bg-white/[0.03] backdrop-blur sm:mt-6 sm:gap-3 sm:divide-x-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:backdrop-blur-none">
                                   {trust.map(({ icon: Icon, title, label }) => (
                                     <div
                                       key={title}
-                                      className="flex flex-col items-center px-2 py-2.5 text-center sm:items-start sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-3.5 sm:text-left sm:backdrop-blur sm:transition sm:hover:border-[#D4AF37]/40 sm:hover:bg-white/[0.06]"
+                                      className="flex flex-col items-center px-1.5 py-2 text-center sm:items-start sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-3.5 sm:text-left sm:backdrop-blur sm:transition sm:hover:border-[#D4AF37]/40 sm:hover:bg-white/[0.06]"
                                     >
-                                      <Icon size={15} className="text-[#D4AF37]" />
-                                        <p className="mt-1.5 font-heading text-xs font-semibold tracking-tight text-white sm:mt-2 sm:text-base lg:text-lg">
+                                      <div className="flex items-center gap-1 sm:block">
+                                        <Icon size={13} className="shrink-0 text-[#D4AF37] sm:h-4 sm:w-4" />
+                                        <p className="font-heading text-[11px] font-semibold tracking-tight text-white sm:mt-2 sm:text-base lg:text-lg">
                                           {title}
                                         </p>
-                                        <p className="mt-0.5 text-[10px] leading-3.5 text-white/55 sm:text-[11px] sm:leading-4">
-                                          {label}
-                                        </p>
+                                      </div>
+                                      <p className="mt-0.5 text-[9.5px] leading-3 text-white/55 sm:text-[11px] sm:leading-4">
+                                        {label}
+                                      </p>
                                     </div>
                                   ))}
                                 </div>
