@@ -10,14 +10,14 @@ const flavours = [
 ];
 
 const trust = [
-  { icon: Sparkles, title: "Premium", label: "Hand-selected quality" },
-  { icon: Leaf, title: "Natural", label: "Pure, honest goodness" },
-  { icon: ShieldCheck, title: "Perfect", label: "Crunch in every bite" },
+  { icon: Sparkles, title: "Premium", label: "Hand-selected" },
+  { icon: Leaf, title: "Natural", label: "Pure goodness" },
+  { icon: ShieldCheck, title: "Perfect", label: "Crisp roast" },
 ];
 
 export default function Hero() {
   return (
-    <section className="relative isolate overflow-hidden bg-[#0B0B0B] text-white">
+    <section className="relative isolate flex min-h-[calc(100svh-102px)] flex-col justify-between overflow-hidden bg-[#0B0B0B] text-white lg:block lg:min-h-0">
       {/* Scoped animations (no extra dependencies) */}
       <style>{`
         @keyframes ch-fade-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
@@ -39,18 +39,18 @@ export default function Hero() {
 
       {/* Background layers */}
       <div
-        className="absolute inset-0 -z-30 bg-cover bg-center opacity-40"
+        className="absolute inset-0 -z-30 bg-cover bg-center opacity-25 lg:opacity-40"
         style={{
           backgroundImage:
             "url('https://images.unsplash.com/photo-1579282940319-c483172dd0f2?auto=format&fit=crop&w=2200&q=85')",
         }}
       />
-      <div className="absolute inset-0 -z-20 bg-gradient-to-r from-[#0B0B0B] via-[#0B0B0B]/90 to-[#0B0B0B]/40" />
+      <div className="absolute inset-0 -z-20 bg-gradient-to-b from-[#0B0B0B]/85 via-[#0B0B0B]/75 to-[#0B0B0B] lg:bg-gradient-to-r lg:from-[#0B0B0B] lg:via-[#0B0B0B]/90 lg:to-[#0B0B0B]/40" />
       <div className="absolute inset-x-0 bottom-0 -z-20 h-40 bg-gradient-to-t from-[#0B0B0B] to-transparent" />
       <div className="absolute -left-40 top-1/4 -z-10 h-[520px] w-[520px] rounded-full bg-[#D4AF37]/10 blur-[140px]" />
       <div className="absolute -right-32 bottom-10 -z-10 h-[420px] w-[420px] rounded-full bg-[#2E7D32]/20 blur-[140px]" />
       <div
-        className="absolute inset-0 -z-10 opacity-[0.04]"
+        className="absolute inset-0 -z-10 hidden opacity-[0.04] lg:block"
         style={{
           backgroundImage:
             "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
@@ -58,61 +58,64 @@ export default function Hero() {
         }}
       />
 
-      <div className="mx-auto grid w-full max-w-[1440px] items-center gap-8 px-5 pb-20 pt-8 sm:px-6 lg:min-h-[calc(100svh-110px)] lg:max-h-[820px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-16 lg:pb-24 lg:pt-8">
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-5 px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6 lg:min-h-[calc(100svh-110px)] lg:max-h-[820px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-16 lg:pb-24 lg:pt-8">
         {/* LEFT: content */}
         <div className="max-w-2xl">
           <div
-            className="ch-fade-up mb-5 inline-flex items-center gap-2.5 rounded-full border border-[#D4AF37]/30 bg-white/[0.03] py-1.5 pl-2.5 pr-4 backdrop-blur"
+            className="ch-fade-up mb-3 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-white/[0.04] py-1 pl-2 pr-3.5 backdrop-blur sm:mb-4 sm:py-1.5 sm:pl-2.5 sm:pr-4"
             style={{ animationDelay: "0.05s" }}
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2E7D32]/30">
-              <Leaf size={13} className="text-[#7BC47F]" />
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2E7D32]/30 sm:h-6 sm:w-6">
+              <Leaf size={12} className="text-[#7BC47F]" />
             </span>
-            <p className="text-[10px] font-medium uppercase tracking-[3px] text-[#D4AF37] sm:text-[11px] sm:tracking-[3.5px]">
-              Purely Crafted — Naturally Crisp
+            <p className="text-[9.5px] font-medium uppercase tracking-[2.5px] text-[#D4AF37] sm:text-[11px] sm:tracking-[3.5px]">
+              Curated by Elite Bazaar
             </p>
           </div>
 
           <h1
-            className="ch-fade-up font-heading text-[40px] font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-[68px] xl:text-[78px]"
+            className="ch-fade-up font-heading text-[36px] font-semibold leading-[1.03] tracking-tight sm:text-6xl lg:text-[68px] xl:text-[78px]"
             style={{ animationDelay: "0.15s" }}
           >
             A Taste of
-            <span className="ch-gold-text block pb-1.5">
+            <span className="ch-gold-text block pb-1">
               Pure Indulgence.
             </span>
           </h1>
 
           <p
-            className="ch-fade-up mt-4 max-w-xl text-sm leading-7 text-white/65 sm:mt-5 sm:text-base sm:leading-8"
+            className="ch-fade-up mt-2.5 max-w-xl text-[13px] leading-6 text-white/70 sm:mt-4 sm:text-base sm:leading-8"
             style={{ animationDelay: "0.3s" }}
           >
             Discover the art of exceptional snacking. Premium cashews, slow
             roasted and thoughtfully crafted for moments worth savouring.
           </p>
 
-          {/* Compact mobile showcase card */}
-          <div className="ch-fade-up relative mt-6 overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121212] lg:hidden" style={{ animationDelay: "0.35s" }}>
-            <div className="relative aspect-[16/9] w-full">
+          {/* Mobile editorial showcase card */}
+          <div
+            className="ch-fade-up relative mt-4 overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121212] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] lg:hidden"
+            style={{ animationDelay: "0.35s" }}
+          >
+            <div className="relative h-[132px] w-full sm:h-[172px]">
               <Image
-                src="https://images.unsplash.com/photo-1718915873518-b4320be0a6b0?auto=format&fit=crop&w=900&q=85"
-                alt="Crunch & Clove roasted cashews"
+                src="https://images.unsplash.com/photo-1788632204414-82c18a1acd12?auto=format&fit=crop&w=900&q=85"
+                alt="Crunch & Clove whole roasted cashews"
                 fill
                 priority
                 sizes="(max-width: 1023px) 92vw, 1px"
                 className="object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-              <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0B] via-[#0B0B0B]/30 to-transparent" />
+              <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0B0B]/75 px-3.5 py-2 backdrop-blur-md">
                 <div>
-                  <p className="font-heading text-lg font-semibold tracking-tight text-[#D4AF37]">
-                    Crunch &amp; Clove
+                  <p className="font-heading text-sm font-semibold tracking-tight text-[#D4AF37] sm:text-base">
+                    Small-Batch Cashews
                   </p>
-                  <p className="text-[10px] uppercase tracking-[2.5px] text-white/75">
-                    200 g — Resealable Pouch
+                  <p className="text-[9.5px] uppercase tracking-[2px] text-white/70">
+                    200 g — Resealable
                   </p>
                 </div>
-                <span className="rounded-full border border-[#D4AF37]/40 bg-black/60 px-3 py-1 text-[10px] uppercase tracking-[2px] text-[#D4AF37] backdrop-blur">
+                <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[2px] text-[#D4AF37]">
                   4 Flavours
                 </span>
               </div>
@@ -120,39 +123,39 @@ export default function Hero() {
           </div>
 
           <div
-            className="ch-fade-up mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
+            className="ch-fade-up mt-4 grid grid-cols-[1.25fr_1fr] gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-4"
             style={{ animationDelay: "0.45s" }}
           >
             <Link
               href="/shop"
-              className="group relative inline-flex min-h-[48px] w-full items-center justify-center gap-4 overflow-hidden rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] px-7 py-3.5 text-sm font-semibold text-black shadow-[0_10px_40px_-10px_rgba(212,175,55,0.7)] transition duration-300 hover:shadow-[0_16px_50px_-8px_rgba(212,175,55,0.9)] sm:w-auto"
+              className="group relative inline-flex min-h-[46px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] px-4 py-2.5 text-xs font-semibold text-black shadow-[0_10px_40px_-10px_rgba(212,175,55,0.7)] transition duration-300 hover:shadow-[0_16px_50px_-8px_rgba(212,175,55,0.9)] sm:min-h-[48px] sm:gap-4 sm:px-7 sm:py-3.5 sm:text-sm"
             >
-              Explore Collection
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/90 text-[#D4AF37] transition-transform duration-300 group-hover:translate-x-1">
-                <ArrowRight size={15} />
+              <span>Explore Collection</span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/90 text-[#D4AF37] transition-transform duration-300 group-hover:translate-x-1 sm:h-7 sm:w-7">
+                <ArrowRight size={13} />
               </span>
             </Link>
 
             <Link
               href="/about"
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-white/20 bg-white/[0.03] px-7 py-3.5 text-sm font-medium text-white/85 backdrop-blur transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:w-auto"
+              className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-white/90 backdrop-blur transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:min-h-[48px] sm:px-7 sm:py-3.5 sm:text-sm"
             >
-              Discover Our Story
+              Our Story
             </Link>
           </div>
 
           <div
-            className="ch-fade-up mt-7 grid max-w-xl grid-cols-3 gap-2 sm:mt-9 sm:gap-3"
+            className="ch-fade-up mt-4 grid max-w-xl grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur sm:mt-8 sm:divide-x-0 sm:gap-3 sm:border-0 sm:bg-transparent sm:backdrop-blur-none"
             style={{ animationDelay: "0.6s" }}
           >
             {trust.map(({ icon: Icon, title, label }) => (
               <div
                 key={title}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 backdrop-blur transition hover:border-[#D4AF37]/40 hover:bg-white/[0.06] sm:p-3.5"
+                className="flex flex-col items-center px-2 py-2.5 text-center sm:items-start sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-3.5 sm:text-left sm:backdrop-blur sm:transition sm:hover:border-[#D4AF37]/40 sm:hover:bg-white/[0.06]"
               >
-                <Icon size={16} className="text-[#D4AF37]" />
-                <p className="mt-2 font-heading text-sm font-semibold tracking-tight text-white sm:text-base lg:text-lg">{title}</p>
-                <p className="mt-0.5 text-[10px] leading-4 text-white/50 sm:text-[11px]">
+                <Icon size={15} className="text-[#D4AF37]" />
+                <p className="mt-1 font-heading text-xs font-semibold tracking-tight text-white sm:mt-2 sm:text-base lg:text-lg">{title}</p>
+                <p className="mt-0.5 text-[10px] leading-3.5 text-white/55 sm:text-[11px] sm:leading-4">
                   {label}
                 </p>
               </div>
@@ -223,8 +226,8 @@ export default function Hero() {
       </div>
 
       {/* Flavour marquee */}
-      <div className="absolute inset-x-0 bottom-0 border-y border-[#D4AF37]/20 bg-[#0B0B0B]/80 backdrop-blur">
-        <div className="overflow-hidden py-4">
+      <div className="border-y border-[#D4AF37]/20 bg-[#0B0B0B]/80 backdrop-blur lg:absolute lg:inset-x-0 lg:bottom-0">
+        <div className="overflow-hidden py-2.5 sm:py-4">
           <div className="flex w-max animate-[ch-marquee_30s_linear_infinite] items-center gap-12 whitespace-nowrap">
             {[...flavours, ...flavours, ...flavours, ...flavours].map((f, i) => (
               <div key={i} className="flex items-center gap-12">

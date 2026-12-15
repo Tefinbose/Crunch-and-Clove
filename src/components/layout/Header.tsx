@@ -28,21 +28,25 @@ const collections = [
   {
     label: "Chilli Dry Roasted",
     subtitle: "Boldly spiced — Heat 3/3",
+    shortDetail: "Bold heat 3/3",
     slug: "chilli",
   },
   {
     label: "Pepper Cashews",
     subtitle: "Cracked black pepper — Heat 2/3",
+    shortDetail: "Cracked pepper",
     slug: "pepper",
   },
   {
     label: "Plain Cashews",
     subtitle: "Pure & naturally creamy",
+    shortDetail: "Pure & creamy",
     slug: "plain",
   },
   {
     label: "Toasted Cashews",
     subtitle: "Golden slow-roasted crunch",
+    shortDetail: "Golden roasted",
     slug: "toasted",
   },
 ];
@@ -121,12 +125,12 @@ export default function Header({ cartCount }: { cartCount?: number }) {
     <>
       {/* Announcement strip scrolls naturally with the page to avoid layout jump */}
       <div className="border-b border-[#D4AF37]/15 bg-[#060606] text-white">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-3 px-4 py-2">
-          <Leaf size={11} className="text-[#2E7D32]" />
-          <p className="text-[10px] font-medium tracking-[4px] text-[#D4AF37] sm:text-[11px]">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-2.5 px-3 py-2 sm:gap-3 sm:px-4">
+          <Leaf size={11} className="shrink-0 text-[#2E7D32]" />
+          <p className="whitespace-nowrap text-[9.5px] font-medium tracking-[2.4px] text-[#D4AF37] sm:text-[11px] sm:tracking-[4px]">
             PURELY CRAFTED — NATURALLY CRISP
           </p>
-          <Leaf size={11} className="-scale-x-100 text-[#2E7D32]" />
+          <Leaf size={11} className="shrink-0 -scale-x-100 text-[#2E7D32]" />
         </div>
       </div>
 
@@ -391,88 +395,106 @@ export default function Header({ cartCount }: { cartCount?: number }) {
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className={`absolute left-0 top-0 flex h-full w-[86%] max-w-sm flex-col border-r border-[#D4AF37]/25 bg-[#0B0B0B] text-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute left-0 top-0 flex h-[100dvh] w-[88%] max-w-sm flex-col border-r border-[#D4AF37]/25 bg-[#0B0B0B] text-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             menuOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
           <div className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full bg-[#D4AF37]/10 blur-[100px]" />
           <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-[#2E7D32]/20 blur-[100px]" />
 
-          <div className="relative flex items-center justify-between border-b border-[#D4AF37]/20 px-6 py-4">
+          <div className="relative flex shrink-0 items-center justify-between border-b border-[#D4AF37]/20 px-5 py-3.5">
             <BrandLogo variant="compact" />
             <button
               onClick={() => setOpenPanel(null)}
               aria-label="Close navigation"
               className={iconBtn}
             >
-              <X size={22} />
+              <X size={21} />
             </button>
           </div>
 
-          <nav className="relative flex flex-1 flex-col overflow-y-auto px-6 py-5">
-            {navigation.map((item, i) => {
-              const active = isActive(item.href);
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setOpenPanel(null)}
-                  className="group flex items-center justify-between border-b border-white/10 py-4"
-                >
-                  <span className="flex items-baseline gap-4">
-                    <span className="text-[10px] tracking-widest text-[#D4AF37]/60">
-                      0{i + 1}
-                    </span>
+          <nav className="relative min-h-0 flex-1 overflow-y-auto px-5 py-3">
+            <p className="mb-1 text-[10px] uppercase tracking-[3px] text-white/40">
+              Menu
+            </p>
+            <div className="divide-y divide-white/10">
+              {navigation.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    onClick={() => setOpenPanel(null)}
+                    className="group flex items-center justify-between py-3"
+                  >
                     <span
-                      className={`font-heading text-2xl font-semibold tracking-tight transition-colors ${
+                      className={`font-heading text-xl font-semibold tracking-tight transition-colors ${
                         active
                           ? "text-[#D4AF37]"
-                          : "text-white/85 group-hover:text-[#D4AF37]"
+                          : "text-white/90 group-hover:text-[#D4AF37]"
                       }`}
                     >
                       {item.label}
                     </span>
-                  </span>
-                  <ArrowRight
-                    size={18}
-                    className="text-[#D4AF37] opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-1 group-hover:opacity-100"
-                  />
-                </Link>
-              );
-            })}
+                    <ArrowRight
+                      size={16}
+                      className={`transition-transform duration-200 group-hover:translate-x-1 ${
+                        active ? "text-[#D4AF37]" : "text-white/35 group-hover:text-[#D4AF37]"
+                      }`}
+                    />
+                  </Link>
+                );
+              })}
+            </div>
 
-            <div className="mt-6">
-              <p className="mb-3 text-[10px] uppercase tracking-[3px] text-white/40">
-                Collections
-              </p>
-              <div className="flex flex-wrap gap-2">
+            <div className="mt-4 border-t border-white/10 pt-4">
+              <div className="mb-2.5 flex items-center justify-between">
+                <p className="text-[10px] uppercase tracking-[3px] text-white/40">
+                  Signature Collections
+                </p>
+                <Link
+                  href="/shop"
+                  onClick={() => setOpenPanel(null)}
+                  className="text-[10px] font-medium uppercase tracking-[2px] text-[#D4AF37]"
+                >
+                  View all
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
                 {collections.map((c) => (
                   <Link
                     key={c.slug}
                     href={`/shop?category=${c.slug}`}
                     onClick={() => setOpenPanel(null)}
-                    className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-white/75 transition-colors duration-200 hover:border-[#D4AF37]/50 hover:text-[#D4AF37]"
+                    className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition-colors duration-200 hover:border-[#D4AF37]/50 hover:bg-white/[0.06]"
                   >
-                    {c.label}
+                    <span className="text-xs font-medium text-white group-hover:text-[#D4AF37]">
+                      {c.label}
+                    </span>
+                    <span className="mt-1 text-[10px] text-white/45">
+                      {c.shortDetail}
+                    </span>
                   </Link>
                 ))}
               </div>
             </div>
+          </nav>
 
-            <div className="mt-7 flex gap-3">
+          <div className="relative shrink-0 border-t border-[#D4AF37]/20 bg-[#0B0B0B]/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5">
+            <div className="mb-3 grid grid-cols-2 gap-2.5">
               <Link
                 href="/account"
                 onClick={() => setOpenPanel(null)}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/15 py-3 text-xs text-white/80 transition-colors duration-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                className="flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.02] text-xs font-medium text-white/85 transition-colors duration-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
               >
-                <UserRound size={16} /> Account
+                <UserRound size={15} /> Account
               </Link>
               <Link
                 href="/cart"
                 onClick={() => setOpenPanel(null)}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/15 py-3 text-xs text-white/80 transition-colors duration-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                className="flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.02] text-xs font-medium text-white/85 transition-colors duration-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
               >
-                <ShoppingBag size={16} /> Bag
+                <ShoppingBag size={15} /> Bag
                 {badgeCount > 0 && (
                   <span className="rounded-full bg-[#D4AF37] px-1.5 text-[10px] font-bold text-black">
                     {badgeCount}
@@ -480,17 +502,15 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                 )}
               </Link>
             </div>
-          </nav>
 
-          <div className="relative border-t border-[#D4AF37]/20 px-6 py-5">
             <Link
               href="/shop"
               onClick={() => setOpenPanel(null)}
-              className="flex items-center justify-center gap-3 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] py-3.5 text-sm font-semibold text-black"
+              className="flex min-h-[46px] items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] text-sm font-semibold text-black"
             >
               Explore Collection <ArrowRight size={16} />
             </Link>
-            <p className="mt-4 text-center text-[10px] tracking-[4px] text-white/40">
+            <p className="mt-2.5 text-center text-[9px] tracking-[3.5px] text-white/40">
               QUALITY / PURITY / GOODNESS
             </p>
           </div>
