@@ -140,7 +140,7 @@ export default function Hero() {
     <section
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      className="relative isolate flex min-h-[calc(100svh-102px)] flex-col justify-between overflow-hidden bg-[#0B0B0B] text-white lg:block lg:min-h-0"
+      className="relative isolate overflow-hidden bg-[#0B0B0B] text-white"
     >
       {/* Scoped animations */}
       <style>{`
@@ -166,9 +166,8 @@ export default function Hero() {
         <div
           key={slide.badgeTitle}
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 -z-30 transition-opacity duration-700 ease-out ${
-            i === active ? "opacity-25 lg:opacity-35" : "opacity-0"
-          }`}
+          className={`pointer-events-none absolute inset-0 -z-30 transition-opacity duration-700 ease-out ${i === active ? "opacity-25 lg:opacity-35" : "opacity-0"
+            }`}
         >
           <Image
             src={slide.image}
@@ -194,216 +193,232 @@ export default function Hero() {
         }}
       />
 
-      <div className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-5 px-4 pb-3 pt-4 sm:px-6 sm:pb-6 sm:pt-6 lg:min-h-[calc(100svh-110px)] lg:max-h-[820px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-16 lg:pb-24 lg:pt-8">
-        {/* LEFT: animated slide copy + controls */}
-        <div className="max-w-2xl">
-          <div key={active} className="ch-slide-in">
-            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-white/[0.04] py-1 pl-2 pr-3.5 backdrop-blur sm:mb-4 sm:py-1.5 sm:pl-2.5 sm:pr-4">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2E7D32]/30 sm:h-6 sm:w-6">
-                <Leaf size={12} className="text-[#7BC47F]" />
-              </span>
-              <p className="text-[9.5px] font-medium uppercase tracking-[2.5px] text-[#D4AF37] sm:text-[11px] sm:tracking-[3.5px]">
-                {current.eyebrow}
-              </p>
-            </div>
-
-            <h1 className="font-heading text-[34px] font-semibold leading-[1.03] tracking-tight sm:text-6xl lg:text-[66px] xl:text-[74px]">
-              {current.titleTop}
-              <span className="ch-gold-text block pb-1">
-                {current.titleAccent}
-              </span>
-            </h1>
-
-            <p className="mt-2 max-w-xl text-[13px] leading-6 text-white/70 sm:mt-4 sm:text-base sm:leading-8">
-              {current.description}
-            </p>
-          </div>
-
-          {/* Mobile slide showcase card */}
-          <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121212] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] lg:hidden">
-            <div className="relative h-[126px] w-full sm:h-[168px]">
-              {slides.map((slide, i) => (
-                <div
-                  key={slide.badgeTitle}
-                  aria-hidden={i !== active}
-                  className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${
-                    i === active ? "scale-100 opacity-100" : "scale-105 opacity-0"
-                  }`}
-                >
-                  <Image
-                    src={slide.image}
-                    alt={slide.imageAlt}
-                    fill
-                    priority={i === 0}
-                    sizes="(max-width: 1023px) 92vw, 1px"
-                    className="object-cover"
-                  />
+        <div className="mx-auto grid w-full max-w-[1440px] items-center gap-6 px-4 pb-6 pt-5 sm:px-6 sm:pb-8 sm:pt-7 lg:min-h-[calc(100svh-110px)] lg:max-h-[820px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-16 lg:pb-24 lg:pt-8">
+          {/* LEFT: animated slide copy + controls */}
+          <div className="max-w-2xl">
+            <div key={active} className="ch-slide-in">
+                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-white/[0.04] py-1 pl-2 pr-3.5 backdrop-blur sm:mb-4 sm:py-1.5 sm:pl-2.5 sm:pr-4">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2E7D32]/30 sm:h-6 sm:w-6">
+                    <Leaf size={12} className="text-[#7BC47F]" />
+                  </span>
+                    <p className="text-[10px] font-medium uppercase tracking-[2.5px] text-[#D4AF37] sm:text-[11px] sm:tracking-[3.5px]">
+                      {current.eyebrow}
+                    </p>
                 </div>
-              ))}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0B] via-[#0B0B0B]/30 to-transparent" />
-              <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0B0B]/80 px-3.5 py-2 backdrop-blur-md">
-                <div>
-                  <p className="font-heading text-sm font-semibold tracking-tight text-[#D4AF37] sm:text-base">
-                    {current.badgeTitle}
-                  </p>
-                  <p className="text-[9.5px] uppercase tracking-[2px] text-white/70">
-                    {current.badgeSub}
-                  </p>
-                </div>
-                <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[2px] text-[#D4AF37]">
-                  {current.tag}
-                </span>
-              </div>
-            </div>
-          </div>
 
-          {/* CTAs */}
-          <div className="mt-3.5 grid grid-cols-[1.25fr_1fr] gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
-            <Link
-              href={current.ctaHref}
-              className="group relative inline-flex min-h-[44px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] px-4 py-2.5 text-xs font-semibold text-black shadow-[0_10px_40px_-10px_rgba(212,175,55,0.7)] transition duration-300 hover:shadow-[0_16px_50px_-8px_rgba(212,175,55,0.9)] sm:min-h-[48px] sm:gap-4 sm:px-7 sm:py-3.5 sm:text-sm"
-            >
-              <span>{current.ctaLabel}</span>
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/90 text-[#D4AF37] transition-transform duration-300 group-hover:translate-x-1 sm:h-7 sm:w-7">
-                <ArrowRight size={13} />
-              </span>
-            </Link>
+                  <h1 className="font-heading text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-[66px] xl:text-[74px]">
+                    {current.titleTop}
+                    <span className="ch-gold-text block pb-1">
+                      {current.titleAccent}
+                    </span>
+                  </h1>
 
-            <Link
-              href="/about"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-white/90 backdrop-blur transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:min-h-[48px] sm:px-7 sm:py-3.5 sm:text-sm"
-            >
-              Our Story
-            </Link>
-          </div>
+                    <p className="mt-3 max-w-xl text-sm leading-6 text-white/70 sm:mt-4 sm:text-base sm:leading-8">
+                      {current.description}
+                    </p>
+                  </div>
 
-          {/* Prev/next slide controls */}
-          <div className="mt-3.5 flex items-center gap-2 sm:mt-6">
+                      {/* Mobile slide showcase card: clean photography with integrated prev/next */}
+                      <div className="relative mt-5 overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#121212] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] lg:hidden">
+                        <div className="relative aspect-[16/10] w-full">
+                          {slides.map((slide, i) => (
+                            <div
+                              key={slide.badgeTitle}
+                              aria-hidden={i !== active}
+                              className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${i === active ? "scale-100 opacity-100" : "scale-105 opacity-0"
+                                }`}
+                            >
+                              <Image
+                                src={slide.image}
+                                alt={slide.imageAlt}
+                                fill
+                                priority={i === 0}
+                                sizes="(max-width: 1023px) 94vw, 1px"
+                                className="object-cover"
+                              />
+                            </div>
+                          ))}
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0B]/95 via-[#0B0B0B]/20 to-transparent" />
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => go(active - 1)}
-                aria-label="Previous slide"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-white/75 transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:h-10 sm:w-10"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => go(active + 1)}
-                aria-label="Next slide"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-white/75 transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:h-10 sm:w-10"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
+                            <span className="absolute left-3.5 top-3.5 rounded-full border border-[#D4AF37]/40 bg-[#0B0B0B]/70 px-3 py-1 text-[10px] font-medium uppercase tracking-[2px] text-[#D4AF37] backdrop-blur-md">
+                              {current.tag}
+                            </span>
 
-          {/* Architectural trust strip */}
-          <div className="mt-3.5 grid max-w-xl grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur sm:mt-6 sm:divide-x-0 sm:gap-3 sm:border-0 sm:bg-transparent sm:backdrop-blur-none">
-            {trust.map(({ icon: Icon, title, label }) => (
-              <div
-                key={title}
-                className="flex flex-col items-center px-2 py-2 text-center sm:items-start sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-3.5 sm:text-left sm:backdrop-blur sm:transition sm:hover:border-[#D4AF37]/40 sm:hover:bg-white/[0.06]"
-              >
-                <Icon size={15} className="text-[#D4AF37]" />
-                <p className="mt-1 font-heading text-xs font-semibold tracking-tight text-white sm:mt-2 sm:text-base lg:text-lg">
-                  {title}
-                </p>
-                <p className="mt-0.5 text-[10px] leading-3.5 text-white/55 sm:text-[11px] sm:leading-4">
-                  {label}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+                            <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
+                              <div>
+                                  <p className="font-heading text-lg font-semibold tracking-tight text-white">
+                                    {current.badgeTitle}
+                                  </p>
+                                    <p className="text-[10px] uppercase tracking-[2px] text-[#D4AF37]">
+                                      {current.badgeSub}
+                                    </p>
+                                  </div>
 
-        {/* RIGHT: desktop visual slider */}
-        <div className="relative mx-auto hidden w-full max-w-[380px] lg:block xl:max-w-[440px]">
-          <div className="absolute inset-0 -z-10 scale-110 rounded-full bg-[#D4AF37]/10 blur-3xl" />
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => go(active - 1)}
+                                      aria-label="Previous slide"
+                                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-[#0B0B0B]/75 text-white backdrop-blur-md transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                                    >
+                                      <ChevronLeft size={16} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => go(active + 1)}
+                                      aria-label="Next slide"
+                                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-[#0B0B0B]/75 text-white backdrop-blur-md transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                                    >
+                                      <ChevronRight size={16} />
+                                    </button>
+                                  </div>
+                              </div>
+                            </div>
+                          </div>
 
-          {/* Arch frame */}
-          <div className="relative aspect-[4/5] max-h-[54svh] w-full rounded-t-[999px] rounded-b-[36px] border border-[#D4AF37]/40 p-3">
-            <div className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-[26px] border border-[#D4AF37]/20 bg-[#121212]">
-              {slides.map((slide, i) => (
-                <div
-                  key={slide.badgeTitle}
-                  aria-hidden={i !== active}
-                  className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${
-                    i === active ? "scale-100 opacity-100" : "scale-105 opacity-0"
-                  }`}
-                >
-                  <Image
-                    src={slide.image}
-                    alt={slide.imageAlt}
-                    fill
-                    priority={i === 0}
-                    sizes="(min-width: 1280px) 420px, 360px"
-                    className="object-cover"
-                  />
-                </div>
-              ))}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/15" />
-            </div>
-          </div>
+                          {/* CTAs */}
+                            <div className="mt-5 grid grid-cols-[1.25fr_1fr] gap-3 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
+                              <Link
+                                href={current.ctaHref}
+                                className="group relative inline-flex min-h-[46px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] px-4 py-2.5 text-xs font-semibold text-black shadow-[0_10px_40px_-10px_rgba(212,175,55,0.7)] transition duration-300 hover:shadow-[0_16px_50px_-8px_rgba(212,175,55,0.9)] sm:min-h-[48px] sm:gap-4 sm:px-7 sm:py-3.5 sm:text-sm"
+                              >
+                                <span>{current.ctaLabel}</span>
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/90 text-[#D4AF37] transition-transform duration-300 group-hover:translate-x-1 sm:h-7 sm:w-7">
+                                  <ArrowRight size={13} />
+                                </span>
+                              </Link>
 
-          {/* Crest seal */}
-          <div className="absolute -right-6 top-14 flex h-28 w-28 flex-col items-center justify-center rounded-full border border-[#D4AF37]/50 bg-[#0B0B0B]/90 text-center backdrop-blur">
-            <Award size={18} className="text-[#D4AF37]" />
-            <span className="mt-1 font-heading text-xl font-semibold tracking-tight text-[#D4AF37]">
-              C&amp;C
-            </span>
-            <span className="mt-0.5 text-[7px] uppercase tracking-[2.5px] text-white/60">
-              Elite Bazaar
-            </span>
-          </div>
+                              <Link
+                                href="/about"
+                                className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-white/90 backdrop-blur transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:min-h-[48px] sm:px-7 sm:py-3.5 sm:text-sm"
+                              >
+                                Our Story
+                              </Link>
+                            </div>
 
-          {/* Quality card */}
-          <div className="absolute -left-10 top-1/3 animate-[ch-float_6s_ease-in-out_infinite] rounded-2xl border border-white/15 bg-[#0B0B0B]/75 p-4 shadow-2xl backdrop-blur-xl">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D4AF37]/15">
-                <ShieldCheck size={20} className="text-[#D4AF37]" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold">{current.badgeTitle}</p>
-                <p className="text-[11px] text-white/55">{current.badgeSub}</p>
-              </div>
-            </div>
-          </div>
+                              {/* Desktop prev/next slide controls */}
+                              <div className="mt-6 hidden items-center gap-2 lg:flex">
+                                <button
+                                  type="button"
+                                  onClick={() => go(active - 1)}
+                                  aria-label="Previous slide"
+                                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-white/75 transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                                >
+                                  <ChevronLeft size={16} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => go(active + 1)}
+                                  aria-label="Next slide"
+                                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-white/75 transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                                >
+                                  <ChevronRight size={16} />
+                                </button>
+                              </div>
 
-          {/* Rating / brand card */}
-          <div className="absolute -bottom-6 -right-4 animate-[ch-float_7s_ease-in-out_infinite_1s] rounded-2xl border border-[#D4AF37]/40 bg-[#0B0B0B]/85 px-6 py-4 shadow-2xl backdrop-blur-xl">
-            <div className="flex gap-0.5 text-[#D4AF37]">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} size={13} fill="currentColor" />
-              ))}
-            </div>
-            <p className="mt-2 font-heading text-xl font-semibold tracking-tight text-[#D4AF37]">
-              Crunch &amp; Clove
-            </p>
-            <p className="mt-1 text-[9px] tracking-[3px] text-white/60">
-              EVERY BITE MATTERS
-            </p>
-          </div>
-        </div>
-      </div>
+                              {/* Architectural trust strip */}
+                                <div className="mt-5 grid max-w-xl grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur sm:mt-6 sm:divide-x-0 sm:gap-3 sm:border-0 sm:bg-transparent sm:backdrop-blur-none">
+                                  {trust.map(({ icon: Icon, title, label }) => (
+                                    <div
+                                      key={title}
+                                      className="flex flex-col items-center px-2 py-2.5 text-center sm:items-start sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-3.5 sm:text-left sm:backdrop-blur sm:transition sm:hover:border-[#D4AF37]/40 sm:hover:bg-white/[0.06]"
+                                    >
+                                      <Icon size={15} className="text-[#D4AF37]" />
+                                        <p className="mt-1.5 font-heading text-xs font-semibold tracking-tight text-white sm:mt-2 sm:text-base lg:text-lg">
+                                          {title}
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] leading-3.5 text-white/55 sm:text-[11px] sm:leading-4">
+                                          {label}
+                                        </p>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
 
-      {/* Flavour marquee */}
-      <div className="border-y border-[#D4AF37]/20 bg-[#0B0B0B]/80 backdrop-blur lg:absolute lg:inset-x-0 lg:bottom-0">
-        <div className="overflow-hidden py-2.5 sm:py-4">
-          <div className="flex w-max animate-[ch-marquee_30s_linear_infinite] items-center gap-12 whitespace-nowrap">
-            {[...flavours, ...flavours, ...flavours, ...flavours].map((f, i) => (
-              <div key={i} className="flex items-center gap-12">
-                <span className="text-xs uppercase tracking-[4px] text-white/70">
-                  {f.name} Cashews
-                </span>
-                <Leaf size={14} className="text-[#2E7D32]" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+                              {/* RIGHT: desktop visual slider */}
+                              <div className="relative mx-auto hidden w-full max-w-[380px] lg:block xl:max-w-[440px]">
+                                <div className="absolute inset-0 -z-10 scale-110 rounded-full bg-[#D4AF37]/10 blur-3xl" />
+
+                                {/* Arch frame */}
+                                <div className="relative aspect-[4/5] max-h-[54svh] w-full rounded-t-[999px] rounded-b-[36px] border border-[#D4AF37]/40 p-3">
+                                  <div className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-[26px] border border-[#D4AF37]/20 bg-[#121212]">
+                                    {slides.map((slide, i) => (
+                                      <div
+                                        key={slide.badgeTitle}
+                                        aria-hidden={i !== active}
+                                        className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${i === active ? "scale-100 opacity-100" : "scale-105 opacity-0"
+                                          }`}
+                                      >
+                                        <Image
+                                          src={slide.image}
+                                          alt={slide.imageAlt}
+                                          fill
+                                          priority={i === 0}
+                                          sizes="(min-width: 1280px) 420px, 360px"
+                                          className="object-cover"
+                                        />
+                                      </div>
+                                    ))}
+                                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/15" />
+                                  </div>
+                                </div>
+
+                                {/* Crest seal */}
+                                <div className="absolute -right-6 top-14 flex h-28 w-28 flex-col items-center justify-center rounded-full border border-[#D4AF37]/50 bg-[#0B0B0B]/90 text-center backdrop-blur">
+                                  <Award size={18} className="text-[#D4AF37]" />
+                                  <span className="mt-1 font-heading text-xl font-semibold tracking-tight text-[#D4AF37]">
+                                    C&amp;C
+                                  </span>
+                                  <span className="mt-0.5 text-[7px] uppercase tracking-[2.5px] text-white/60">
+                                    Elite Bazaar
+                                  </span>
+                                </div>
+
+                                {/* Quality card */}
+                                <div className="absolute -left-10 top-1/3 animate-[ch-float_6s_ease-in-out_infinite] rounded-2xl border border-white/15 bg-[#0B0B0B]/75 p-4 shadow-2xl backdrop-blur-xl">
+                                  <div className="flex items-center gap-3">
+                                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D4AF37]/15">
+                                      <ShieldCheck size={20} className="text-[#D4AF37]" />
+                                    </span>
+                                    <div>
+                                      <p className="text-sm font-semibold">{current.badgeTitle}</p>
+                                      <p className="text-[11px] text-white/55">{current.badgeSub}</p>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Rating / brand card */}
+                                <div className="absolute -bottom-6 -right-4 animate-[ch-float_7s_ease-in-out_infinite_1s] rounded-2xl border border-[#D4AF37]/40 bg-[#0B0B0B]/85 px-6 py-4 shadow-2xl backdrop-blur-xl">
+                                  <div className="flex gap-0.5 text-[#D4AF37]">
+                                    {Array.from({ length: 5 }).map((_, i) => (
+                                      <Star key={i} size={13} fill="currentColor" />
+                                    ))}
+                                  </div>
+                                  <p className="mt-2 font-heading text-xl font-semibold tracking-tight text-[#D4AF37]">
+                                    Crunch &amp; Clove
+                                  </p>
+                                  <p className="mt-1 text-[9px] tracking-[3px] text-white/60">
+                                    EVERY BITE MATTERS
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Flavour marquee */}
+                            <div className="border-y border-[#D4AF37]/20 bg-[#0B0B0B]/80 backdrop-blur lg:absolute lg:inset-x-0 lg:bottom-0">
+                              <div className="overflow-hidden py-2.5 sm:py-4">
+                                <div className="flex w-max animate-[ch-marquee_30s_linear_infinite] items-center gap-12 whitespace-nowrap">
+                                  {[...flavours, ...flavours, ...flavours, ...flavours].map((f, i) => (
+                                    <div key={i} className="flex items-center gap-12">
+                                      <span className="text-xs uppercase tracking-[4px] text-white/70">
+                                        {f.name} Cashews
+                                      </span>
+                                      <Leaf size={14} className="text-[#2E7D32]" />
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </section>
+                          );
 }
