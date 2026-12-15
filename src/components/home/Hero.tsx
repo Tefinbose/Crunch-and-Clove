@@ -1,6 +1,94 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Award, Leaf, ShieldCheck, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Award,
+  ChevronLeft,
+  ChevronRight,
+  Leaf,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
+
+type HeroSlide = {
+  eyebrow: string;
+  titleTop: string;
+  titleAccent: string;
+  description: string;
+  ctaLabel: string;
+  ctaHref: string;
+  image: string;
+  imageAlt: string;
+  badgeTitle: string;
+  badgeSub: string;
+  tag: string;
+};
+
+const slides: HeroSlide[] = [
+  {
+    eyebrow: "Curated by Elite Bazaar",
+    titleTop: "A Taste of",
+    titleAccent: "Pure Indulgence.",
+    description:
+      "Discover the art of exceptional snacking. Premium cashews, slow roasted and thoughtfully crafted for moments worth savouring.",
+    ctaLabel: "Explore Collection",
+    ctaHref: "/shop",
+    image:
+      "https://images.unsplash.com/photo-1718915873518-b4320be0a6b0?auto=format&fit=crop&w=1400&q=85",
+    imageAlt: "Golden roasted cashews from Crunch & Clove",
+    badgeTitle: "Small-Batch Cashews",
+    badgeSub: "200 g — Resealable",
+    tag: "4 Flavours",
+  },
+  {
+    eyebrow: "Signature Bestseller",
+    titleTop: "Boldly Spiced.",
+    titleAccent: "Crisp Heat.",
+    description:
+      "Whole W240 cashews dry-roasted in small batches and finished with vibrant crushed red chilli and warm aromatic spices.",
+    ctaLabel: "Shop Chilli",
+    ctaHref: "/shop?category=chilli",
+    image:
+      "https://images.unsplash.com/photo-1490026220125-b42f3d66abd6?auto=format&fit=crop&w=1400&q=85",
+    imageAlt: "Chilli dry roasted cashew spices",
+    badgeTitle: "Chilli Dry Roasted",
+    badgeSub: "Heat Level 3/3",
+    tag: "Bestseller",
+  },
+  {
+    eyebrow: "Aromatic Craft",
+    titleTop: "Cracked Pepper.",
+    titleAccent: "Refined Bite.",
+    description:
+      "Hand-selected whole cashews lightly toasted and coated in freshly cracked black pepper and fine sea salt.",
+    ctaLabel: "Shop Pepper",
+    ctaHref: "/shop?category=pepper",
+    image:
+      "https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=1400&q=85",
+    imageAlt: "Black pepper and warm spices for Pepper Cashews",
+    badgeTitle: "Pepper Cashews",
+    badgeSub: "Heat Level 2/3",
+    tag: "Popular",
+  },
+  {
+    eyebrow: "Pure & Wholesome",
+    titleTop: "Naturally Sweet.",
+    titleAccent: "Clean Crunch.",
+    description:
+      "Grade-A whole cashews gently dried to preserve their creamy natural sweetness and crisp golden snap.",
+    ctaLabel: "Shop Plain",
+    ctaHref: "/shop?category=plain",
+    image:
+      "https://images.unsplash.com/photo-1788632204414-82c18a1acd12?auto=format&fit=crop&w=1400&q=85",
+    imageAlt: "Whole natural plain cashews",
+    badgeTitle: "Plain Cashews",
+    badgeSub: "100% Whole Kernels",
+    tag: "Classic",
+  },
+];
 
 const flavours = [
   { name: "Chilli Dry Roasted" },
@@ -16,15 +104,51 @@ const trust = [
 ];
 
 export default function Hero() {
+  const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const touchStartX = useRef<number | null>(null);
+  const total = slides.length;
+  const current = slides[active];
+
+  useEffect(() => {
+    if (!auto) return;
+    const id = setInterval(() => {
+      setActive((prev) => (prev + 1) % total);
+    }, 5500);
+    return () => clearInterval(id);
+  }, [auto, total]);
+
+  const go = (index: number) => {
+    setAuto(false);
+    setActive((index + total) % total);
+  };
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const delta = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) > 40) {
+      go(delta < 0 ? active + 1 : active - 1);
+    }
+  };
+
   return (
-    <section className="relative isolate flex min-h-[calc(100svh-102px)] flex-col justify-between overflow-hidden bg-[#0B0B0B] text-white lg:block lg:min-h-0">
-      {/* Scoped animations (no extra dependencies) */}
+    <section
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      className="relative isolate flex min-h-[calc(100svh-102px)] flex-col justify-between overflow-hidden bg-[#0B0B0B] text-white lg:block lg:min-h-0"
+    >
+      {/* Scoped animations */}
       <style>{`
-        @keyframes ch-fade-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+        @keyframes ch-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
         @keyframes ch-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
         @keyframes ch-marquee { to { transform: translateX(-50%); } }
         @keyframes ch-shine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
-        .ch-fade-up { opacity: 0; animation: ch-fade-up .9s cubic-bezier(.2,.7,.2,1) forwards; }
+        .ch-slide-in { animation: ch-fade-up .55s cubic-bezier(.22,1,.36,1) forwards; }
         .ch-gold-text {
           background-image: linear-gradient(100deg, #A87C1D 0%, #D4AF37 25%, #F7E39A 50%, #D4AF37 75%, #A87C1D 100%);
           background-size: 200% auto;
@@ -32,20 +156,32 @@ export default function Hero() {
           animation: ch-shine 6s linear infinite;
         }
         @media (prefers-reduced-motion: reduce) {
-          .ch-fade-up { opacity: 1; animation: none; }
+          .ch-slide-in { animation: none; }
           .ch-gold-text, [class*="animate-[ch-"] { animation: none !important; }
         }
       `}</style>
 
-      {/* Background layers */}
-      <div
-        className="absolute inset-0 -z-30 bg-cover bg-center opacity-25 lg:opacity-40"
-        style={{
-          backgroundImage:
-            "url('https://images.unsplash.com/photo-1579282940319-c483172dd0f2?auto=format&fit=crop&w=2200&q=85')",
-        }}
-      />
-      <div className="absolute inset-0 -z-20 bg-gradient-to-b from-[#0B0B0B]/85 via-[#0B0B0B]/75 to-[#0B0B0B] lg:bg-gradient-to-r lg:from-[#0B0B0B] lg:via-[#0B0B0B]/90 lg:to-[#0B0B0B]/40" />
+      {/* Cross-fading slide backdrop */}
+      {slides.map((slide, i) => (
+        <div
+          key={slide.badgeTitle}
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 -z-30 transition-opacity duration-700 ease-out ${
+            i === active ? "opacity-25 lg:opacity-35" : "opacity-0"
+          }`}
+        >
+          <Image
+            src={slide.image}
+            alt=""
+            fill
+            priority={i === 0}
+            sizes="100vw"
+            className="object-cover"
+          />
+        </div>
+      ))}
+
+      <div className="absolute inset-0 -z-20 bg-gradient-to-b from-[#0B0B0B]/85 via-[#0B0B0B]/75 to-[#0B0B0B] lg:bg-gradient-to-r lg:from-[#0B0B0B] lg:via-[#0B0B0B]/90 lg:to-[#0B0B0B]/45" />
       <div className="absolute inset-x-0 bottom-0 -z-20 h-40 bg-gradient-to-t from-[#0B0B0B] to-transparent" />
       <div className="absolute -left-40 top-1/4 -z-10 h-[520px] w-[520px] rounded-full bg-[#D4AF37]/10 blur-[140px]" />
       <div className="absolute -right-32 bottom-10 -z-10 h-[420px] w-[420px] rounded-full bg-[#2E7D32]/20 blur-[140px]" />
@@ -58,79 +194,76 @@ export default function Hero() {
         }}
       />
 
-      <div className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-5 px-4 pb-4 pt-4 sm:px-6 sm:pb-6 sm:pt-6 lg:min-h-[calc(100svh-110px)] lg:max-h-[820px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-16 lg:pb-24 lg:pt-8">
-        {/* LEFT: content */}
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-5 px-4 pb-3 pt-4 sm:px-6 sm:pb-6 sm:pt-6 lg:min-h-[calc(100svh-110px)] lg:max-h-[820px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-16 lg:pb-24 lg:pt-8">
+        {/* LEFT: animated slide copy + controls */}
         <div className="max-w-2xl">
-          <div
-            className="ch-fade-up mb-3 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-white/[0.04] py-1 pl-2 pr-3.5 backdrop-blur sm:mb-4 sm:py-1.5 sm:pl-2.5 sm:pr-4"
-            style={{ animationDelay: "0.05s" }}
-          >
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2E7D32]/30 sm:h-6 sm:w-6">
-              <Leaf size={12} className="text-[#7BC47F]" />
-            </span>
-            <p className="text-[9.5px] font-medium uppercase tracking-[2.5px] text-[#D4AF37] sm:text-[11px] sm:tracking-[3.5px]">
-              Curated by Elite Bazaar
+          <div key={active} className="ch-slide-in">
+            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-white/[0.04] py-1 pl-2 pr-3.5 backdrop-blur sm:mb-4 sm:py-1.5 sm:pl-2.5 sm:pr-4">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2E7D32]/30 sm:h-6 sm:w-6">
+                <Leaf size={12} className="text-[#7BC47F]" />
+              </span>
+              <p className="text-[9.5px] font-medium uppercase tracking-[2.5px] text-[#D4AF37] sm:text-[11px] sm:tracking-[3.5px]">
+                {current.eyebrow}
+              </p>
+            </div>
+
+            <h1 className="font-heading text-[34px] font-semibold leading-[1.03] tracking-tight sm:text-6xl lg:text-[66px] xl:text-[74px]">
+              {current.titleTop}
+              <span className="ch-gold-text block pb-1">
+                {current.titleAccent}
+              </span>
+            </h1>
+
+            <p className="mt-2 max-w-xl text-[13px] leading-6 text-white/70 sm:mt-4 sm:text-base sm:leading-8">
+              {current.description}
             </p>
           </div>
 
-          <h1
-            className="ch-fade-up font-heading text-[36px] font-semibold leading-[1.03] tracking-tight sm:text-6xl lg:text-[68px] xl:text-[78px]"
-            style={{ animationDelay: "0.15s" }}
-          >
-            A Taste of
-            <span className="ch-gold-text block pb-1">
-              Pure Indulgence.
-            </span>
-          </h1>
-
-          <p
-            className="ch-fade-up mt-2.5 max-w-xl text-[13px] leading-6 text-white/70 sm:mt-4 sm:text-base sm:leading-8"
-            style={{ animationDelay: "0.3s" }}
-          >
-            Discover the art of exceptional snacking. Premium cashews, slow
-            roasted and thoughtfully crafted for moments worth savouring.
-          </p>
-
-          {/* Mobile editorial showcase card */}
-          <div
-            className="ch-fade-up relative mt-4 overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121212] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] lg:hidden"
-            style={{ animationDelay: "0.35s" }}
-          >
-            <div className="relative h-[132px] w-full sm:h-[172px]">
-              <Image
-                src="https://images.unsplash.com/photo-1788632204414-82c18a1acd12?auto=format&fit=crop&w=900&q=85"
-                alt="Crunch & Clove whole roasted cashews"
-                fill
-                priority
-                sizes="(max-width: 1023px) 92vw, 1px"
-                className="object-cover"
-              />
+          {/* Mobile slide showcase card */}
+          <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#D4AF37]/35 bg-[#121212] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] lg:hidden">
+            <div className="relative h-[126px] w-full sm:h-[168px]">
+              {slides.map((slide, i) => (
+                <div
+                  key={slide.badgeTitle}
+                  aria-hidden={i !== active}
+                  className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${
+                    i === active ? "scale-100 opacity-100" : "scale-105 opacity-0"
+                  }`}
+                >
+                  <Image
+                    src={slide.image}
+                    alt={slide.imageAlt}
+                    fill
+                    priority={i === 0}
+                    sizes="(max-width: 1023px) 92vw, 1px"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
               <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0B] via-[#0B0B0B]/30 to-transparent" />
-              <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0B0B]/75 px-3.5 py-2 backdrop-blur-md">
+              <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0B0B]/80 px-3.5 py-2 backdrop-blur-md">
                 <div>
                   <p className="font-heading text-sm font-semibold tracking-tight text-[#D4AF37] sm:text-base">
-                    Small-Batch Cashews
+                    {current.badgeTitle}
                   </p>
                   <p className="text-[9.5px] uppercase tracking-[2px] text-white/70">
-                    200 g — Resealable
+                    {current.badgeSub}
                   </p>
                 </div>
                 <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[2px] text-[#D4AF37]">
-                  4 Flavours
+                  {current.tag}
                 </span>
               </div>
             </div>
           </div>
 
-          <div
-            className="ch-fade-up mt-4 grid grid-cols-[1.25fr_1fr] gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-4"
-            style={{ animationDelay: "0.45s" }}
-          >
+          {/* CTAs */}
+          <div className="mt-3.5 grid grid-cols-[1.25fr_1fr] gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
             <Link
-              href="/shop"
-              className="group relative inline-flex min-h-[46px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] px-4 py-2.5 text-xs font-semibold text-black shadow-[0_10px_40px_-10px_rgba(212,175,55,0.7)] transition duration-300 hover:shadow-[0_16px_50px_-8px_rgba(212,175,55,0.9)] sm:min-h-[48px] sm:gap-4 sm:px-7 sm:py-3.5 sm:text-sm"
+              href={current.ctaHref}
+              className="group relative inline-flex min-h-[44px] items-center justify-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] px-4 py-2.5 text-xs font-semibold text-black shadow-[0_10px_40px_-10px_rgba(212,175,55,0.7)] transition duration-300 hover:shadow-[0_16px_50px_-8px_rgba(212,175,55,0.9)] sm:min-h-[48px] sm:gap-4 sm:px-7 sm:py-3.5 sm:text-sm"
             >
-              <span>Explore Collection</span>
+              <span>{current.ctaLabel}</span>
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-black/90 text-[#D4AF37] transition-transform duration-300 group-hover:translate-x-1 sm:h-7 sm:w-7">
                 <ArrowRight size={13} />
               </span>
@@ -138,23 +271,46 @@ export default function Hero() {
 
             <Link
               href="/about"
-              className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-white/90 backdrop-blur transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:min-h-[48px] sm:px-7 sm:py-3.5 sm:text-sm"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-white/90 backdrop-blur transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:min-h-[48px] sm:px-7 sm:py-3.5 sm:text-sm"
             >
               Our Story
             </Link>
           </div>
 
-          <div
-            className="ch-fade-up mt-4 grid max-w-xl grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur sm:mt-8 sm:divide-x-0 sm:gap-3 sm:border-0 sm:bg-transparent sm:backdrop-blur-none"
-            style={{ animationDelay: "0.6s" }}
-          >
+          {/* Prev/next slide controls */}
+          <div className="mt-3.5 flex items-center gap-2 sm:mt-6">
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => go(active - 1)}
+                aria-label="Previous slide"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-white/75 transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:h-10 sm:w-10"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => go(active + 1)}
+                aria-label="Next slide"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-white/75 transition hover:border-[#D4AF37] hover:text-[#D4AF37] sm:h-10 sm:w-10"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+
+          {/* Architectural trust strip */}
+          <div className="mt-3.5 grid max-w-xl grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur sm:mt-6 sm:divide-x-0 sm:gap-3 sm:border-0 sm:bg-transparent sm:backdrop-blur-none">
             {trust.map(({ icon: Icon, title, label }) => (
               <div
                 key={title}
-                className="flex flex-col items-center px-2 py-2.5 text-center sm:items-start sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-3.5 sm:text-left sm:backdrop-blur sm:transition sm:hover:border-[#D4AF37]/40 sm:hover:bg-white/[0.06]"
+                className="flex flex-col items-center px-2 py-2 text-center sm:items-start sm:rounded-2xl sm:border sm:border-white/10 sm:bg-white/[0.03] sm:p-3.5 sm:text-left sm:backdrop-blur sm:transition sm:hover:border-[#D4AF37]/40 sm:hover:bg-white/[0.06]"
               >
                 <Icon size={15} className="text-[#D4AF37]" />
-                <p className="mt-1 font-heading text-xs font-semibold tracking-tight text-white sm:mt-2 sm:text-base lg:text-lg">{title}</p>
+                <p className="mt-1 font-heading text-xs font-semibold tracking-tight text-white sm:mt-2 sm:text-base lg:text-lg">
+                  {title}
+                </p>
                 <p className="mt-0.5 text-[10px] leading-3.5 text-white/55 sm:text-[11px] sm:leading-4">
                   {label}
                 </p>
@@ -163,24 +319,32 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* RIGHT: visual */}
-        <div
-          className="ch-fade-up relative mx-auto hidden w-full max-w-[380px] xl:max-w-[440px] lg:block"
-          style={{ animationDelay: "0.35s" }}
-        >
+        {/* RIGHT: desktop visual slider */}
+        <div className="relative mx-auto hidden w-full max-w-[380px] lg:block xl:max-w-[440px]">
           <div className="absolute inset-0 -z-10 scale-110 rounded-full bg-[#D4AF37]/10 blur-3xl" />
 
           {/* Arch frame */}
-          <div className="relative aspect-[4/5] max-h-[56svh] w-full rounded-t-[999px] rounded-b-[36px] border border-[#D4AF37]/40 p-3">
-            <div className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-[26px] border border-[#D4AF37]/20">
-              <div
-                className="h-full w-full bg-cover bg-center transition-transform duration-[1500ms] hover:scale-105"
-                style={{
-                  backgroundImage:
-                    "url('https://images.unsplash.com/photo-1718915873518-b4320be0a6b0?auto=format&fit=crop&w=1200&q=85')",
-                }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10" />
+          <div className="relative aspect-[4/5] max-h-[54svh] w-full rounded-t-[999px] rounded-b-[36px] border border-[#D4AF37]/40 p-3">
+            <div className="relative h-full w-full overflow-hidden rounded-t-[999px] rounded-b-[26px] border border-[#D4AF37]/20 bg-[#121212]">
+              {slides.map((slide, i) => (
+                <div
+                  key={slide.badgeTitle}
+                  aria-hidden={i !== active}
+                  className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${
+                    i === active ? "scale-100 opacity-100" : "scale-105 opacity-0"
+                  }`}
+                >
+                  <Image
+                    src={slide.image}
+                    alt={slide.imageAlt}
+                    fill
+                    priority={i === 0}
+                    sizes="(min-width: 1280px) 420px, 360px"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/15" />
             </div>
           </div>
 
@@ -196,14 +360,14 @@ export default function Hero() {
           </div>
 
           {/* Quality card */}
-          <div className="absolute -left-10 top-1/3 animate-[ch-float_6s_ease-in-out_infinite] rounded-2xl border border-white/15 bg-[#0B0B0B]/70 p-4 shadow-2xl backdrop-blur-xl">
+          <div className="absolute -left-10 top-1/3 animate-[ch-float_6s_ease-in-out_infinite] rounded-2xl border border-white/15 bg-[#0B0B0B]/75 p-4 shadow-2xl backdrop-blur-xl">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D4AF37]/15">
                 <ShieldCheck size={20} className="text-[#D4AF37]" />
               </span>
               <div>
-                <p className="text-sm font-semibold">Premium Quality</p>
-                <p className="text-[11px] text-white/50">200 g — Resealable</p>
+                <p className="text-sm font-semibold">{current.badgeTitle}</p>
+                <p className="text-[11px] text-white/55">{current.badgeSub}</p>
               </div>
             </div>
           </div>
