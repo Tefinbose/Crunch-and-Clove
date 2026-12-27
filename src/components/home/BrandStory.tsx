@@ -1,25 +1,14 @@
 import Link from "next/link";
 import { ArrowRight, Award, Leaf } from "lucide-react";
+import {
+  getStorefrontHomepageConfig,
+  type HomepageConfigDTO,
+} from "@/lib/services/content.service";
 
-const IMAGE =
-  "https://images.unsplash.com/photo-1788632204414-82c18a1acd12?auto=format&fit=crop&w=1200&q=85";
-
-const features = [
-  {
-    icon: Leaf,
-    iconClass: "text-[#4CAF50]",
-    title: "Naturally Inspired",
-    text: "A celebration of flavour and thoughtfully selected ingredients.",
-  },
-  {
-    icon: Award,
-    iconClass: "text-[#D4AF37]",
-    title: "Quality In Every Bite",
-    text: "Carefully presented products for a premium snacking experience.",
-  },
-];
-
-const pillars = ["Quality", "Purity", "Goodness"];
+const FEATURE_ICONS = [
+  { Icon: Leaf, iconClass: "text-[#4CAF50]" },
+  { Icon: Award, iconClass: "text-[#D4AF37]" },
+] as const;
 
 const goldText: React.CSSProperties = {
   backgroundImage:
@@ -29,7 +18,19 @@ const goldText: React.CSSProperties = {
   color: "transparent",
 };
 
-export default function BrandStory() {
+export default async function BrandStory({
+  config,
+}: {
+  config?: HomepageConfigDTO["brandStory"];
+}) {
+  const story =
+    config ?? (await getStorefrontHomepageConfig()).brandStory;
+
+  const pillars = story.pillarsLine
+    .split("/")
+    .map((p) => p.trim())
+    .filter(Boolean);
+
   return (
     <section className="relative isolate flex items-center overflow-hidden bg-[#0B0B0B] px-5 py-14 text-white sm:px-8 lg:h-[calc(100svh-74px)] lg:min-h-[600px] lg:max-h-[820px] lg:px-16 lg:py-10">
       {/* Ambient background */}
@@ -48,7 +49,7 @@ export default function BrandStory() {
             role="img"
             aria-label="Cashews, crafted with care"
             className="relative aspect-[4/5] w-full overflow-hidden rounded-t-[999px] rounded-b-[28px] bg-[#1a1a1a] bg-cover bg-center lg:aspect-auto lg:h-[min(56svh,500px)]"
-            style={{ backgroundImage: `url('${IMAGE}')` }}
+            style={{ backgroundImage: `url('${story.image}')` }}
           >
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10" />
           </div>
@@ -66,11 +67,14 @@ export default function BrandStory() {
 
           {/* Pillars card */}
           <div className="absolute bottom-3 right-3 rounded-2xl border border-[#D4AF37]/40 bg-[#0B0B0B]/90 px-4 py-3.5 backdrop-blur sm:-bottom-6 sm:-right-6 sm:p-6">
-            <p className="font-heading text-2xl font-semibold tracking-tight" style={goldText}>
+            <p
+              className="font-heading text-2xl font-semibold tracking-tight"
+              style={goldText}
+            >
               C&amp;C
             </p>
             <p className="mt-1 text-[9px] uppercase tracking-[3px] text-white/80">
-              Quality / Purity / Goodness
+              {story.pillarsLine}
             </p>
           </div>
         </div>
@@ -78,45 +82,52 @@ export default function BrandStory() {
         {/* Copy */}
         <div className="lg:col-span-7 lg:pl-8">
           <p className="mb-4 flex items-center gap-3 text-[11px] uppercase tracking-[4px] text-[#D4AF37]">
-            <span className="h-px w-10 bg-[#D4AF37]" />A brand by Elite Bazaar
+            <span className="h-px w-10 bg-[#D4AF37]" />
+            {story.eyebrow}
           </p>
 
           <h2 className="font-heading text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-[52px]">
-            Crafted with care.
+            {story.headingTop}
             <span className="block" style={goldText}>
-              Savoured with joy.
+              {story.headingAccent}
             </span>
           </h2>
 
           <p className="mt-4 max-w-xl text-sm leading-7 text-white/60">
-            At Crunch &amp; Clove, we believe that great snacking starts with
-            great ingredients. Our collection brings together carefully crafted
-            flavours and the simple pleasure of a perfect crunch.
+            {story.paragraph}
           </p>
 
           {/* Feature cards */}
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {features.map(({ icon: Icon, iconClass, title, text }) => (
-              <div
-                key={title}
-                className="group rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition duration-300 hover:-translate-y-1 hover:border-[#D4AF37]/50 hover:bg-white/[0.06]"
-              >
-                <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.06] ring-1 ring-white/10 transition group-hover:ring-[#D4AF37]/50">
-                  <Icon size={18} className={iconClass} />
-                </span>
-                <h3 className="font-heading text-lg font-semibold tracking-tight text-[#D4AF37] lg:text-xl">{title}</h3>
-                <p className="mt-1 text-xs leading-6 text-white/50">{text}</p>
-              </div>
-            ))}
+            {story.values.map((val, idx) => {
+              const { Icon, iconClass } =
+                FEATURE_ICONS[idx % FEATURE_ICONS.length];
+              return (
+                <div
+                  key={`${val.title}-${idx}`}
+                  className="group rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition duration-300 hover:-translate-y-1 hover:border-[#D4AF37]/50 hover:bg-white/[0.06]"
+                >
+                  <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.06] ring-1 ring-white/10 transition group-hover:ring-[#D4AF37]/50">
+                    <Icon size={18} className={iconClass} />
+                  </span>
+                  <h3 className="font-heading text-lg font-semibold tracking-tight text-[#D4AF37] lg:text-xl">
+                    {val.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-6 text-white/50">
+                    {val.description}
+                  </p>
+                </div>
+              );
+            })}
           </div>
 
           {/* CTA + pillars */}
           <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
             <Link
-              href="/about"
+              href={story.ctaLink}
               className="group inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-full bg-[#D4AF37] px-7 py-3.5 text-xs font-semibold uppercase tracking-wider text-black transition duration-300 hover:bg-[#F7E39A] sm:w-auto"
             >
-              Discover our story
+              {story.ctaLabel}
               <ArrowRight
                 size={16}
                 className="transition-transform duration-300 group-hover:translate-x-1"
@@ -125,10 +136,8 @@ export default function BrandStory() {
 
             <ul className="flex items-center gap-3 text-[10px] uppercase tracking-[3px] text-white/40">
               {pillars.map((p, i) => (
-                <li key={p} className="flex items-center gap-3">
-                  {i > 0 && (
-                    <span className="h-3 w-px bg-[#D4AF37]/40" />
-                  )}
+                <li key={`${p}-${i}`} className="flex items-center gap-3">
+                  {i > 0 && <span className="h-3 w-px bg-[#D4AF37]/40" />}
                   {p}
                 </li>
               ))}

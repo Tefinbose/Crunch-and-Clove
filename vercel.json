@@ -1,0 +1,9 @@
+{
+  "crons": [
+    {
+      "path": "/api/v1/internal/release-reservations",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}
+

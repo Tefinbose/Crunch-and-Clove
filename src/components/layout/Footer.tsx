@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { ArrowRight, ArrowUp, ArrowUpRight, Leaf } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Leaf } from "lucide-react";
 import { FaFacebookF, FaInstagram } from "react-icons/fa";
+import NewsletterForm from "@/components/layout/NewsletterForm";
+import { getStorefrontSiteSettings } from "@/lib/services/content.service";
+import { getStorefrontCategories } from "@/lib/services/storefront-catalog.service";
 
 async function CopyrightYear() {
   "use cache";
@@ -23,16 +26,11 @@ const care = [
   { label: "Terms & Conditions", href: "/terms" },
 ];
 
-const flavours = [
-  { label: "Chilli Dry Roasted" },
-  { label: "Pepper" },
-  { label: "Plain" },
-  { label: "Toasted" },
-];
-
-const socials = [
-  { label: "Instagram", href: "#", icon: FaInstagram },
-  { label: "Facebook", href: "#", icon: FaFacebookF },
+const DEFAULT_FLAVOURS = [
+  { label: "Chilli Dry Roasted", href: "/shop?q=Chilli%20Dry%20Roasted" },
+  { label: "Pepper", href: "/shop?q=Pepper" },
+  { label: "Plain", href: "/shop?q=Plain" },
+  { label: "Toasted", href: "/shop?q=Toasted" },
 ];
 
 const linkClass =
@@ -47,7 +45,33 @@ function FooterLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-export default function Footer() {
+export default async function Footer() {
+  const [site, categories] = await Promise.all([
+    getStorefrontSiteSettings(),
+    getStorefrontCategories(),
+  ]);
+
+  const flavourLinks =
+    categories.length > 0
+      ? categories.slice(0, 6).map((c) => ({
+          label: c.name,
+          href: `/shop?category=${encodeURIComponent(c.slug)}`,
+        }))
+      : DEFAULT_FLAVOURS;
+
+  const socials = [
+    site.socialInstagramUrl
+      ? { label: "Instagram", href: site.socialInstagramUrl, icon: FaInstagram }
+      : null,
+    site.socialFacebookUrl
+      ? { label: "Facebook", href: site.socialFacebookUrl, icon: FaFacebookF }
+      : null,
+  ].filter(Boolean) as Array<{
+    label: string;
+    href: string;
+    icon: typeof FaInstagram;
+  }>;
+
   return (
     <footer className="relative isolate overflow-hidden bg-[#080808] px-5 pb-8 pt-14 text-white sm:px-8 lg:px-16 lg:pt-24">
       {/* Ambient glows */}
@@ -71,32 +95,11 @@ export default function Footer() {
               </h2>
               <p className="mt-3 max-w-md text-sm leading-7 text-white/55">
                 Be the first to hear about new roasts, limited batches and
-                exclusive offers from Crunch &amp; Clove.
+                exclusive offers from {site.storeName}.
               </p>
             </div>
 
-            {/* Wire the action to your newsletter endpoint */}
-            <form
-              action="#"
-              className="flex flex-col gap-3 rounded-2xl border border-white/15 bg-black/40 p-3 transition focus-within:border-[#D4AF37] sm:flex-row sm:items-center sm:rounded-full sm:p-2 sm:pl-6"
-            >
-              <label htmlFor="footer-email" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="footer-email"
-                type="email"
-                required
-                placeholder="Your email address"
-                className="w-full px-2 py-2 bg-transparent text-sm text-white placeholder:text-white/35 focus:outline-none sm:px-0 sm:py-0"
-              />
-              <button
-                type="submit"
-                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] px-6 py-3 text-xs font-semibold text-black transition hover:shadow-[0_10px_30px_-8px_rgba(212,175,55,0.9)] sm:w-auto"
-              >
-                Subscribe <ArrowRight size={14} />
-              </button>
-            </form>
+            <NewsletterForm />
           </div>
         </div>
 
@@ -113,28 +116,38 @@ export default function Footer() {
                 color: "transparent",
               }}
             >
-              Crunch <span>&amp;</span> Clove
+              {site.storeName}
             </h2>
-            <p className="mt-2 text-[10px] tracking-[3px] text-[#D4AF37]/70">
-              PURELY CRAFTED. NATURALLY CRISP.
+            <p className="mt-2 text-[10px] uppercase tracking-[3px] text-[#D4AF37]/70">
+              {site.footerTagline}
             </p>
             <p className="mt-6 max-w-sm text-sm leading-7 text-white/50">
-              Experience premium snacking with Crunch &amp; Clove. A brand by
-              Elite Bazaar, bringing quality and flavour to every moment.
+              {site.footerDescription}
             </p>
 
-            <div className="mt-8 flex gap-3">
-              {socials.map(({ label, href, icon: Icon }) => (
-                <Link
-                  key={label}
-                  href={href}
-                  aria-label={label}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D4AF37]/30 text-[#D4AF37] transition duration-300 hover:-translate-y-1 hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-black"
-                >
-                  <Icon size={18} />
-                </Link>
-              ))}
-            </div>
+            {(site.supportEmail || site.supportPhone) && (
+              <div className="mt-5 space-y-1 text-xs text-white/55">
+                {site.supportEmail && <p>{site.supportEmail}</p>}
+                {site.supportPhone && <p>{site.supportPhone}</p>}
+              </div>
+            )}
+
+            {socials.length > 0 && (
+              <div className="mt-8 flex gap-3">
+                {socials.map(({ label, href, icon: Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D4AF37]/30 text-[#D4AF37] transition duration-300 hover:-translate-y-1 hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-black"
+                  >
+                    <Icon size={18} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
@@ -164,12 +177,8 @@ export default function Footer() {
               Our Flavours
             </h3>
             <div className="flex flex-col gap-4">
-              {flavours.map((f) => (
-                <FooterLink
-                  key={f.label}
-                  href={`/shop?q=${encodeURIComponent(f.label)}`}
-                  label={f.label}
-                />
+              {flavourLinks.map((f) => (
+                <FooterLink key={f.label} href={f.href} label={f.label} />
               ))}
             </div>
           </div>
@@ -187,11 +196,11 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-7 text-xs text-white/40 sm:flex-row">
           <p>
-            © <CopyrightYear /> Crunch &amp; Clove. All rights reserved.
+            © <CopyrightYear /> {site.storeName}. All rights reserved.
           </p>
 
           <p className="flex items-center gap-1">
-            A brand by <span className="text-[#D4AF37]">Elite Bazaar</span>
+            A brand by <span className="text-[#D4AF37]">{site.brandHouse}</span>
             <ArrowUpRight size={13} />
           </p>
 

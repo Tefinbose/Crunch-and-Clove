@@ -30,8 +30,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (track .env.example while keeping actual secrets & backups ignored)
 .env*
+!.env.example
+
+# database backups
+tidb-backup-*.json
+*.sql
+*.dump
 
 # vercel
 .vercel

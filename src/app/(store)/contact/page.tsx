@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import ContactForm from "@/components/store/ContactForm";
+import { getStorefrontSiteSettings } from "@/lib/services/content.service";
 
 export const metadata: Metadata = {
   title: "Contact Us | Crunch & Clove",
@@ -8,7 +9,9 @@ export const metadata: Metadata = {
     "Reach out to Crunch & Clove and Elite Bazaar for product inquiries, gifting, or wholesale partnerships.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const site = await getStorefrontSiteSettings();
+
   return (
     <>
       <section className="relative isolate overflow-hidden border-b border-[#D4AF37]/20 bg-[#0B0B0B] px-5 py-14 text-white sm:px-8 lg:px-16 lg:py-20">
@@ -44,19 +47,44 @@ export default function ContactPage() {
               <p className="text-[10px] uppercase tracking-[3px] text-[#2E7D32]">
                 Brand House
               </p>
-              <p className="mt-2 font-heading text-2xl font-semibold tracking-tight">Elite Bazaar</p>
+              <p className="mt-2 font-heading text-2xl font-semibold tracking-tight">
+                {site.brandHouse}
+              </p>
               <p className="mt-1 text-sm text-gray-600">
-                Crunch &amp; Clove Artisanal Cashews
+                {site.storeName} Artisanal Cashews
               </p>
             </div>
+
+            {(site.supportEmail || site.supportPhone || site.businessAddress) && (
+              <div className="border-b border-[#0B0B0B]/10 pb-6 space-y-2">
+                <p className="text-[10px] uppercase tracking-[3px] text-[#2E7D32]">
+                  Direct Contact
+                </p>
+                {site.supportEmail && (
+                  <p className="text-sm text-gray-700">
+                    <span className="font-medium text-[#0B0B0B]">Email:</span>{" "}
+                    {site.supportEmail}
+                  </p>
+                )}
+                {site.supportPhone && (
+                  <p className="text-sm text-gray-700">
+                    <span className="font-medium text-[#0B0B0B]">Phone:</span>{" "}
+                    {site.supportPhone}
+                  </p>
+                )}
+                {site.businessAddress && (
+                  <p className="whitespace-pre-line text-sm text-gray-700">
+                    {site.businessAddress}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="border-b border-[#0B0B0B]/10 pb-6">
               <p className="text-[10px] uppercase tracking-[3px] text-[#2E7D32]">
                 Customer Care Hours
               </p>
-              <p className="mt-2 text-sm text-gray-700">
-                Monday – Saturday, 9:30 AM – 6:30 PM IST
-              </p>
+              <p className="mt-2 text-sm text-gray-700">{site.contactHours}</p>
             </div>
 
             <div>
@@ -64,8 +92,7 @@ export default function ContactPage() {
                 Gifting &amp; Bulk Orders
               </p>
               <p className="mt-2 text-sm leading-7 text-gray-600">
-                Custom curated packs in 100 g, 200 g, and 500 g formats are
-                available for celebrations and corporate hampers.
+                {site.contactGiftingNote}
               </p>
             </div>
           </div>
@@ -78,4 +105,3 @@ export default function ContactPage() {
     </>
   );
 }
-

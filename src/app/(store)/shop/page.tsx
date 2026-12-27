@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";
 import ShopCatalog from "@/components/store/ShopCatalog";
+import {
+  getStorefrontCategories,
+  getStorefrontProducts,
+} from "@/lib/services/storefront-catalog.service";
 
 export const metadata: Metadata = {
   title: "Shop Collection | Crunch & Clove",
@@ -9,7 +13,12 @@ export const metadata: Metadata = {
     "Explore roasted, spiced, and plain gourmet cashews from Crunch & Clove.",
 };
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  const [categories, products] = await Promise.all([
+    getStorefrontCategories(),
+    getStorefrontProducts(),
+  ]);
+
   return (
     <>
       <section className="relative isolate overflow-hidden border-b border-[#D4AF37]/20 bg-[#0B0B0B] px-5 py-12 text-white sm:px-8 lg:px-16 lg:py-16">
@@ -45,9 +54,8 @@ export default function ShopPage() {
           </div>
         }
       >
-        <ShopCatalog />
+        <ShopCatalog categories={categories} products={products} />
       </Suspense>
     </>
   );
 }
-

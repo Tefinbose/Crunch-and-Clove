@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useCart } from "@/components/store/CartProvider";
-import { CATALOG_PRODUCTS } from "@/lib/catalog";
+import type { StorefrontCategoryDTO } from "@/lib/services/storefront-catalog.service";
 
 const navigation = [
   { label: "Home", href: "/" },
@@ -24,34 +24,21 @@ const navigation = [
   { label: "Contact", href: "/contact" },
 ];
 
-const collections = [
-  {
-    label: "Chilli Dry Roasted",
-    subtitle: "Boldly spiced — Heat 3/3",
-    shortDetail: "Bold heat 3/3",
-    slug: "chilli",
-  },
-  {
-    label: "Pepper Cashews",
-    subtitle: "Cracked black pepper — Heat 2/3",
-    shortDetail: "Cracked pepper",
-    slug: "pepper",
-  },
-  {
-    label: "Plain Cashews",
-    subtitle: "Pure & naturally creamy",
-    shortDetail: "Pure & creamy",
-    slug: "plain",
-  },
-  {
-    label: "Toasted Cashews",
-    subtitle: "Golden slow-roasted crunch",
-    shortDetail: "Golden roasted",
-    slug: "toasted",
-  },
-];
-
-export default function Header({ cartCount }: { cartCount?: number }) {
+export default function Header({
+  cartCount,
+  categories = [],
+  announcementText = "PURELY CRAFTED — NATURALLY CRISP",
+  storeName = "Crunch & Clove",
+  brandHouse = "Elite Bazaar",
+  storeLogoUrl = null,
+}: {
+  cartCount?: number;
+  categories?: StorefrontCategoryDTO[];
+  announcementText?: string;
+  storeName?: string;
+  brandHouse?: string;
+  storeLogoUrl?: string | null;
+}) {
   const pathname = usePathname();
   const { count } = useCart();
   const badgeCount = cartCount ?? count;
@@ -128,7 +115,7 @@ export default function Header({ cartCount }: { cartCount?: number }) {
         <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-3 px-3 py-2 sm:px-4">
           <span className="h-px w-4 bg-[#D4AF37]/40 sm:w-6" />
           <p className="whitespace-nowrap text-[9.5px] font-medium tracking-[2.4px] text-[#D4AF37] sm:text-[11px] sm:tracking-[4px]">
-            PURELY CRAFTED — NATURALLY CRISP
+            {announcementText}
           </p>
           <span className="h-px w-4 bg-[#D4AF37]/40 sm:w-6" />
         </div>
@@ -139,9 +126,8 @@ export default function Header({ cartCount }: { cartCount?: number }) {
         <div className="relative h-[68px] border-b border-[#D4AF37]/15 bg-[#0B0B0B] sm:h-[74px]">
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 bg-[#0B0B0B]/80 shadow-[0_14px_45px_-15px_rgba(0,0,0,0.95)] backdrop-blur-xl transition-opacity duration-300 ease-out ${
-              scrolled ? "opacity-100" : "opacity-0"
-            }`}
+            className={`pointer-events-none absolute inset-0 bg-[#0B0B0B]/80 shadow-[0_14px_45px_-15px_rgba(0,0,0,0.95)] backdrop-blur-xl transition-opacity duration-300 ease-out ${scrolled ? "opacity-100" : "opacity-0"
+              }`}
           />
 
           <div className="relative mx-auto grid h-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-4 lg:px-10 xl:px-12">
@@ -166,11 +152,10 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                       <div key={item.label} className="group relative">
                         <Link
                           href={item.href}
-                          className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium tracking-wide transition-colors duration-200 ${
-                            active
+                          className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium tracking-wide transition-colors duration-200 ${active
                               ? "text-[#D4AF37]"
                               : "text-white/75 hover:text-white"
-                          }`}
+                            }`}
                         >
                           {item.label}
                           <ChevronDown
@@ -178,11 +163,10 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                             className="text-white/50 transition-transform duration-200 ease-out group-hover:rotate-180 group-hover:text-[#D4AF37]"
                           />
                           <span
-                            className={`absolute inset-x-3.5 -bottom-0.5 h-px origin-left bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] transition-transform duration-200 ease-out ${
-                              active
+                            className={`absolute inset-x-3.5 -bottom-0.5 h-px origin-left bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] transition-transform duration-200 ease-out ${active
                                 ? "scale-x-100"
                                 : "scale-x-0 group-hover:scale-x-100"
-                            }`}
+                              }`}
                           />
                         </Link>
 
@@ -194,20 +178,26 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                                 Signature Collections
                               </p>
                               <span className="text-[10px] uppercase tracking-[2px] text-white/40">
-                                4 Varieties
+                                {categories.length}{" "}
+                                {categories.length === 1
+                                  ? "Collection"
+                                  : "Collections"}
                               </span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
-                              {CATALOG_PRODUCTS.map((item) => (
+                              {categories.map((item) => (
                                 <Link
-                                  key={item.slug}
-                                  href={`/shop?category=${item.category}`}
+                                  key={item.id}
+                                  href={`/shop?category=${item.slug}`}
                                   className="group/item flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 transition-colors duration-200 hover:border-[#D4AF37]/40 hover:bg-white/[0.06]"
                                 >
                                   <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#141414]">
                                     <Image
-                                      src={item.image}
+                                      src={
+                                        item.image ??
+                                        "https://images.unsplash.com/photo-1718915873518-b4320be0a6b0?auto=format&fit=crop&w=400&q=80"
+                                      }
                                       alt={item.name}
                                       fill
                                       sizes="48px"
@@ -219,7 +209,7 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                                       {item.name}
                                     </span>
                                     <span className="mt-0.5 block truncate text-[11px] text-white/45">
-                                      {item.tagline}
+                                      {item.description ?? "Signature selection"}
                                     </span>
                                   </div>
                                 </Link>
@@ -243,19 +233,17 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                     <Link
                       key={item.label}
                       href={item.href}
-                      className={`group relative px-3.5 py-2 text-[13px] font-medium tracking-wide transition-colors duration-200 ${
-                        active
+                      className={`group relative px-3.5 py-2 text-[13px] font-medium tracking-wide transition-colors duration-200 ${active
                           ? "text-[#D4AF37]"
                           : "text-white/75 hover:text-white"
-                      }`}
+                        }`}
                     >
                       {item.label}
                       <span
-                        className={`absolute inset-x-3.5 -bottom-0.5 h-px origin-left bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] transition-transform duration-200 ease-out ${
-                          active
+                        className={`absolute inset-x-3.5 -bottom-0.5 h-px origin-left bg-gradient-to-r from-[#D4AF37] to-[#F0D77A] transition-transform duration-200 ease-out ${active
                             ? "scale-x-100"
                             : "scale-x-0 group-hover:scale-x-100"
-                        }`}
+                          }`}
                       />
                     </Link>
                   );
@@ -266,10 +254,14 @@ export default function Header({ cartCount }: { cartCount?: number }) {
             {/* Center: bespoke emblem + wordmark */}
             <Link
               href="/"
-              aria-label="Crunch & Clove Home"
+              aria-label={`${storeName} Home`}
               className="transition-opacity duration-200 hover:opacity-90"
             >
-              <BrandLogo />
+              <BrandLogo
+                storeName={storeName}
+                brandHouse={brandHouse}
+                logoUrl={storeLogoUrl}
+              />
             </Link>
 
             {/* Right: actions */}
@@ -324,11 +316,10 @@ export default function Header({ cartCount }: { cartCount?: number }) {
           <div
             id="header-search-panel"
             aria-hidden={!searchOpen}
-            className={`absolute inset-x-0 top-full border-b border-[#D4AF37]/20 bg-[#0B0B0B]/95 backdrop-blur-xl transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              searchOpen
+            className={`absolute inset-x-0 top-full border-b border-[#D4AF37]/20 bg-[#0B0B0B]/95 backdrop-blur-xl transition-[opacity,transform,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${searchOpen
                 ? "pointer-events-auto visible translate-y-0 opacity-100"
                 : "pointer-events-none invisible -translate-y-2 opacity-0"
-            }`}
+              }`}
           >
             <div className="mx-auto max-w-3xl px-5 py-7">
               <form
@@ -362,15 +353,15 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                   <span className="mr-1 text-[10px] uppercase tracking-[3px] text-white/40">
                     Popular
                   </span>
-                  {collections.map((p) => (
+                  {categories.map((c) => (
                     <Link
-                      key={p.slug}
-                      href={`/shop?q=${encodeURIComponent(p.label)}`}
+                      key={c.id}
+                      href={`/shop?category=${encodeURIComponent(c.slug)}`}
                       onClick={() => setOpenPanel(null)}
                       tabIndex={searchOpen ? 0 : -1}
                       className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-white/75 transition-colors duration-200 hover:border-[#D4AF37]/50 hover:text-[#D4AF37]"
                     >
-                      {p.label}
+                      {c.name}
                     </Link>
                   ))}
                 </div>
@@ -386,31 +377,33 @@ export default function Header({ cartCount }: { cartCount?: number }) {
       {/* Mobile drawer (outside <header> so backdrop-blur doesn't trap fixed positioning) */}
       <div
         id="mobile-nav-drawer"
-        className={`fixed inset-0 z-[60] lg:hidden ${
-          menuOpen ? "pointer-events-auto" : "pointer-events-none"
-        }`}
+        className={`fixed inset-0 z-[60] lg:hidden ${menuOpen ? "pointer-events-auto" : "pointer-events-none"
+          }`}
         aria-hidden={!menuOpen}
       >
         <div
           onClick={() => setOpenPanel(null)}
-          className={`absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-300 ease-out ${
-            menuOpen ? "opacity-100" : "opacity-0"
-          }`}
+          className={`absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-300 ease-out ${menuOpen ? "opacity-100" : "opacity-0"
+            }`}
         />
 
         <aside
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className={`absolute left-0 top-0 flex h-[100dvh] w-[88%] max-w-sm flex-col border-r border-[#D4AF37]/25 bg-[#0B0B0B] text-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            menuOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+          className={`absolute left-0 top-0 flex h-[100dvh] w-[88%] max-w-sm flex-col border-r border-[#D4AF37]/25 bg-[#0B0B0B] text-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${menuOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
         >
           <div className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full bg-[#D4AF37]/10 blur-[100px]" />
           <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-[#2E7D32]/20 blur-[100px]" />
 
           <div className="relative flex shrink-0 items-center justify-between border-b border-[#D4AF37]/20 px-5 py-3.5">
-            <BrandLogo variant="compact" />
+            <BrandLogo
+              variant="compact"
+              storeName={storeName}
+              brandHouse={brandHouse}
+              logoUrl={storeLogoUrl}
+            />
             <button
               onClick={() => setOpenPanel(null)}
               aria-label="Close navigation"
@@ -435,19 +428,17 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                     className="group flex items-center justify-between py-3"
                   >
                     <span
-                      className={`font-heading text-xl font-semibold tracking-tight transition-colors ${
-                        active
+                      className={`font-heading text-xl font-semibold tracking-tight transition-colors ${active
                           ? "text-[#D4AF37]"
                           : "text-white/90 group-hover:text-[#D4AF37]"
-                      }`}
+                        }`}
                     >
                       {item.label}
                     </span>
                     <ArrowRight
                       size={16}
-                      className={`transition-transform duration-200 group-hover:translate-x-1 ${
-                        active ? "text-[#D4AF37]" : "text-white/35 group-hover:text-[#D4AF37]"
-                      }`}
+                      className={`transition-transform duration-200 group-hover:translate-x-1 ${active ? "text-[#D4AF37]" : "text-white/35 group-hover:text-[#D4AF37]"
+                        }`}
                     />
                   </Link>
                 );
@@ -468,18 +459,18 @@ export default function Header({ cartCount }: { cartCount?: number }) {
                 </Link>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {collections.map((c) => (
+                {categories.map((c) => (
                   <Link
-                    key={c.slug}
+                    key={c.id}
                     href={`/shop?category=${c.slug}`}
                     onClick={() => setOpenPanel(null)}
                     className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition-colors duration-200 hover:border-[#D4AF37]/50 hover:bg-white/[0.06]"
                   >
                     <span className="text-xs font-medium text-white group-hover:text-[#D4AF37]">
-                      {c.label}
+                      {c.name}
                     </span>
-                    <span className="mt-1 text-[10px] text-white/45">
-                      {c.shortDetail}
+                    <span className="mt-1 line-clamp-1 text-[10px] text-white/45">
+                      {c.description ?? "Signature selection"}
                     </span>
                   </Link>
                 ))}
