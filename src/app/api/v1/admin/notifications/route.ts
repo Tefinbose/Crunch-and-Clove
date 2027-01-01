@@ -118,6 +118,12 @@ export async function GET() {
       {
         count: notifications.length,
         notifications,
+        counts: {
+          orders: pendingOrders + returnRequestedOrders,
+          inventory: lowStock + outOfStock,
+          inquiries: newInquiries,
+          reviews: pendingReviews,
+        },
       },
       "Operational notifications retrieved",
     );

@@ -183,7 +183,71 @@ export default function CustomersListClient() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-stone-100 md:hidden">
+              {items.map((c) => (
+                <div key={c.id} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/customers/${c.id}`}
+                        className="truncate text-sm font-semibold text-[#1C1917] hover:text-[#8B6914]"
+                      >
+                        {c.name ?? "Customer"}
+                      </Link>
+                      <p className="truncate text-xs text-stone-500">
+                        {c.email}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                        c.isActive
+                          ? "bg-emerald-50 text-[#2E7D32]"
+                          : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {c.isActive ? "Active" : "Deactivated"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="tabular-nums text-stone-600">
+                      {c.totalOrders} orders ·{" "}
+                      <strong className="text-[#1C1917]">
+                        ₹{c.totalSpent.toLocaleString("en-IN")}
+                      </strong>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={`/admin/customers/${c.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-medium text-stone-700"
+                      >
+                        <Eye size={12} /> View
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(c)}
+                        aria-label={
+                          c.isActive
+                            ? "Deactivate customer"
+                            : "Activate customer"
+                        }
+                        className="rounded-lg border border-stone-200 p-1.5 text-stone-600"
+                      >
+                        {c.isActive ? (
+                          <UserX size={13} />
+                        ) : (
+                          <UserCheck size={13} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stone-100 bg-[#F7F5EF] text-stone-500">
                 <tr>
@@ -269,6 +333,7 @@ export default function CustomersListClient() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

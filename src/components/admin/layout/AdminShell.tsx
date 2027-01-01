@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
   Bell,
   ChevronLeft,
   ChevronRight,
+  Command,
   CreditCard,
   ExternalLink,
   FileText,
@@ -23,6 +24,7 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   Search,
   Settings,
   ShoppingBag,
@@ -40,11 +42,13 @@ import {
 } from "@/components/admin/shared/ToastProvider";
 import { ConfirmDialogProvider } from "@/components/admin/shared/ConfirmDialog";
 
+type BadgeKey = "orders" | "inventory" | "inquiries" | "reviews";
+
 type NavItem = {
   label: string;
   href: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
-  badge?: string;
+  badgeKey?: BadgeKey;
 };
 
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
@@ -57,45 +61,74 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Catalog",
     items: [
-      { label: "Products", href: "/admin/products", icon: Package, badge: "P2" },
-      { label: "Categories", href: "/admin/categories", icon: FolderTree, badge: "P2" },
-      { label: "Inventory", href: "/admin/inventory", icon: Warehouse, badge: "P2" },
+      { label: "Products", href: "/admin/products", icon: Package },
+      { label: "Categories", href: "/admin/categories", icon: FolderTree },
+      {
+        label: "Inventory",
+        href: "/admin/inventory",
+        icon: Warehouse,
+        badgeKey: "inventory",
+      },
     ],
   },
   {
     title: "Sales",
     items: [
-      { label: "Orders", href: "/admin/orders", icon: ShoppingBag, badge: "P4" },
-      { label: "Payments", href: "/admin/payments", icon: CreditCard, badge: "P4" },
-      { label: "Coupons", href: "/admin/coupons", icon: Tag, badge: "P3" },
+      {
+        label: "Orders",
+        href: "/admin/orders",
+        icon: ShoppingBag,
+        badgeKey: "orders",
+      },
+      { label: "Payments", href: "/admin/payments", icon: CreditCard },
+      { label: "Coupons", href: "/admin/coupons", icon: Tag },
     ],
   },
   {
     title: "Customers",
     items: [
-      { label: "Customers", href: "/admin/customers", icon: Users, badge: "P3" },
-      { label: "Reviews", href: "/admin/reviews", icon: Star, badge: "P5" },
+      { label: "Customers", href: "/admin/customers", icon: Users },
+      {
+        label: "Reviews",
+        href: "/admin/reviews",
+        icon: Star,
+        badgeKey: "reviews",
+      },
     ],
   },
   {
     title: "Website",
     items: [
-      { label: "Banners", href: "/admin/banners", icon: ImageIcon, badge: "P5" },
-      { label: "Homepage", href: "/admin/homepage", icon: Home, badge: "P5" },
-      { label: "Content", href: "/admin/content", icon: FileText, badge: "P5" },
-      { label: "Inquiries", href: "/admin/inquiries", icon: MessageSquare, badge: "P5" },
-      { label: "Newsletter", href: "/admin/newsletter", icon: Mail, badge: "P5" },
+      { label: "Banners", href: "/admin/banners", icon: ImageIcon },
+      { label: "Homepage", href: "/admin/homepage", icon: Home },
+      { label: "Content", href: "/admin/content", icon: FileText },
+      {
+        label: "Inquiries",
+        href: "/admin/inquiries",
+        icon: MessageSquare,
+        badgeKey: "inquiries",
+      },
+      { label: "Newsletter", href: "/admin/newsletter", icon: Mail },
     ],
   },
   {
     title: "Business",
     items: [
-      { label: "Reports", href: "/admin/reports", icon: BarChart3, badge: "P6" },
-      { label: "Settings", href: "/admin/settings", icon: Settings, badge: "P6" },
+      { label: "Reports", href: "/admin/reports", icon: BarChart3 },
+      { label: "Settings", href: "/admin/settings", icon: Settings },
       { label: "Activity Log", href: "/admin/activity", icon: Activity },
       { label: "Profile", href: "/admin/profile", icon: UserCog },
     ],
   },
+];
+
+const QUICK_ROUTES = [
+  { label: "Add New Product", href: "/admin/products/new", group: "Catalog" },
+  { label: "Manage Orders", href: "/admin/orders", group: "Sales" },
+  { label: "Inventory Stock", href: "/admin/inventory", group: "Catalog" },
+  { label: "Reports & CSV Exports", href: "/admin/reports", group: "Business" },
+  { label: "Store Settings", href: "/admin/settings", group: "Business" },
+  { label: "Hero & Banners", href: "/admin/banners", group: "Website" },
 ];
 
 type NotificationItem = {
@@ -106,10 +139,17 @@ type NotificationItem = {
   severity: "info" | "warning" | "critical";
 };
 
+type OperationalCounts = Partial<Record<BadgeKey, number>>;
+
 type SearchResults = {
   products: { id: string; name: string; slug: string; status: string }[];
   categories: { id: string; name: string; slug: string }[];
-  orders: { id: string; orderNumber: string; customerName: string; status: string }[];
+  orders: {
+    id: string;
+    orderNumber: string;
+    customerName: string;
+    status: string;
+  }[];
   customers: { id: string; name: string | null; email: string | null }[];
 };
 
@@ -134,14 +174,53 @@ function AdminShellInner({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [liveCounts, setLiveCounts] = useState<OperationalCounts>({});
+  const [refreshingNotifs, setRefreshingNotifs] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
   const [searching, setSearching] = useState(false);
 
-  const searchBoxRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const commandInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchNotifications = useCallback(async () => {
+    setRefreshingNotifs(true);
+    try {
+      const res = await fetch("/api/v1/admin/notifications", {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success) {
+          setNotifications(json.data.notifications ?? []);
+          setLiveCounts(json.data.counts ?? {});
+        }
+      }
+    } catch {
+      // Ignore transient failure
+    } finally {
+      setRefreshingNotifs(false);
+    }
+  }, []);
+
+  // Restore sidebar preference cleanly on mount
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        if (window.localStorage.getItem("cc_admin_sidebar_collapsed") === "1") {
+          setCollapsed(true);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -150,19 +229,53 @@ function AdminShellInner({
       .then((json) => {
         if (active && json?.success) {
           setNotifications(json.data.notifications ?? []);
+          setLiveCounts(json.data.counts ?? {});
         }
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, [pathname]);
 
+  // Global keyboard shortcuts: Cmd/Ctrl + K for command search, Escape to close overlays
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === "Escape") {
+        setCommandOpen(false);
+        setMobileOpen(false);
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Lock background scrolling when mobile drawer or command palette is open
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen || commandOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileOpen, commandOpen]);
+
+  // Focus command search input when opened
+  useEffect(() => {
+    if (!commandOpen) return;
+    const t = setTimeout(() => commandInputRef.current?.focus(), 60);
+    return () => clearTimeout(t);
+  }, [commandOpen]);
+
+  // Debounced live search query inside command palette
   useEffect(() => {
     const trimmed = searchQuery.trim();
-    if (trimmed.length < 2) {
-      return;
-    }
+    if (!commandOpen || trimmed.length < 2) return;
 
     const timer = setTimeout(async () => {
       setSearching(true);
@@ -178,11 +291,12 @@ function AdminShellInner({
       } finally {
         setSearching(false);
       }
-    }, 250);
+    }, 220);
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [commandOpen, searchQuery]);
 
+  // Dismiss popovers on outside click
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node;
@@ -192,13 +306,31 @@ function AdminShellInner({
       if (profileRef.current && !profileRef.current.contains(target)) {
         setProfileOpen(false);
       }
-      if (searchBoxRef.current && !searchBoxRef.current.contains(target)) {
-        setSearchResults(null);
-      }
     };
     window.addEventListener("pointerdown", onPointerDown);
     return () => window.removeEventListener("pointerdown", onPointerDown);
   }, []);
+
+  const toggleSidebarCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(
+          "cc_admin_sidebar_collapsed",
+          next ? "1" : "0",
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const closeCommand = () => {
+    setCommandOpen(false);
+    setSearchQuery("");
+    setSearchResults(null);
+  };
 
   const handleLogout = async () => {
     try {
@@ -232,12 +364,15 @@ function AdminShellInner({
       searchResults.orders.length > 0 ||
       searchResults.customers.length > 0);
 
+  const totalAlerts = notifications.length;
+
   return (
     <div className="flex min-h-screen bg-[#F7F5EF] font-body text-[#1C1917]">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden shrink-0 flex-col border-r border-stone-800 bg-[#141210] text-stone-200 transition-[width] duration-200 lg:flex ${collapsed ? "w-[74px]" : "w-64"
-          }`}
+        className={`hidden shrink-0 flex-col border-r border-stone-800 bg-[#141210] text-stone-200 transition-[width] duration-200 lg:flex ${
+          collapsed ? "w-[74px]" : "w-64"
+        }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
           {!collapsed && (
@@ -252,9 +387,9 @@ function AdminShellInner({
           )}
           <button
             type="button"
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={toggleSidebarCollapsed}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-400 hover:bg-white/10 hover:text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-400 transition hover:bg-white/10 hover:text-white"
           >
             {collapsed ? (
               <PanelLeftOpen size={17} />
@@ -276,15 +411,19 @@ function AdminShellInner({
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const active = isNavActive(item.href);
+                  const badgeCount = item.badgeKey
+                    ? (liveCounts[item.badgeKey] ?? 0)
+                    : 0;
                   return (
                     <li key={item.href}>
                       <Link
                         href={item.href}
                         title={collapsed ? item.label : undefined}
-                        className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${active
-                            ? "bg-[#D4AF37]/15 text-[#D4AF37]"
+                        className={`group relative flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-all ${
+                          active
+                            ? "bg-[#D4AF37]/15 text-[#D4AF37] shadow-2xs"
                             : "text-stone-300 hover:bg-white/[0.06] hover:text-white"
-                          }`}
+                        }`}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
                           <Icon size={16} className="shrink-0" />
@@ -292,10 +431,19 @@ function AdminShellInner({
                             <span className="truncate">{item.label}</span>
                           )}
                         </span>
-                        {!collapsed && item.badge && (
-                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-stone-400">
-                            {item.badge}
+                        {!collapsed && badgeCount > 0 && (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                              active
+                                ? "bg-[#D4AF37] text-black"
+                                : "bg-white/10 text-[#D4AF37]"
+                            }`}
+                          >
+                            {badgeCount}
                           </span>
+                        )}
+                        {collapsed && badgeCount > 0 && (
+                          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#D4AF37]" />
                         )}
                       </Link>
                     </li>
@@ -310,7 +458,7 @@ function AdminShellInner({
           <Link
             href="/"
             target="_blank"
-            className="flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-stone-300 hover:border-[#D4AF37]/40 hover:text-[#D4AF37]"
+            className="flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-stone-300 transition hover:border-[#D4AF37]/40 hover:text-[#D4AF37]"
           >
             <ExternalLink size={14} />
             {!collapsed && <span>View Storefront</span>}
@@ -318,102 +466,151 @@ function AdminShellInner({
         </div>
       </aside>
 
-      {/* Mobile Navigation Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            onClick={() => setMobileOpen(false)}
-            className="absolute inset-0 bg-black/60 backdrop-blur-xs"
-          />
-          <aside className="relative flex h-full w-72 flex-col bg-[#141210] text-stone-200 shadow-2xl">
-            <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
-              <div>
-                <p className="text-sm font-semibold text-[#D4AF37]">
-                  Crunch &amp; Clove
-                </p>
-                <p className="text-[10px] uppercase tracking-[2px] text-stone-400">
-                  Admin Console
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close navigation"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg p-1.5 text-stone-400 hover:bg-white/10 hover:text-white"
-              >
-                <X size={18} />
-              </button>
+      {/* Smooth Slide-In Mobile Navigation Drawer */}
+      <div
+        className={`fixed inset-0 z-50 lg:hidden ${
+          mobileOpen ? "pointer-events-auto" : "pointer-events-none"
+        }`}
+        aria-hidden={!mobileOpen}
+      >
+        <div
+          onClick={() => setMobileOpen(false)}
+          className={`absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200 ${
+            mobileOpen ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation menu"
+          className={`relative flex h-full w-72 max-w-[85vw] flex-col bg-[#141210] text-stone-200 shadow-2xl transition-transform duration-200 ease-out ${
+            mobileOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
+            <div>
+              <p className="text-sm font-semibold text-[#D4AF37]">
+                Crunch &amp; Clove
+              </p>
+              <p className="text-[10px] uppercase tracking-[2px] text-stone-400">
+                Admin Console
+              </p>
             </div>
+            <button
+              type="button"
+              aria-label="Close navigation"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg p-1.5 text-stone-400 hover:bg-white/10 hover:text-white"
+            >
+              <X size={18} />
+            </button>
+          </div>
 
-            <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-              {NAV_GROUPS.map((group) => (
-                <div key={group.title}>
-                  <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[2px] text-stone-500">
-                    {group.title}
-                  </p>
-                  <ul className="space-y-0.5">
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const active = isNavActive(item.href);
-                      return (
-                        <li key={item.href}>
-                          <Link
-                            href={item.href}
-                            onClick={() => setMobileOpen(false)}
-                            className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium ${active
-                                ? "bg-[#D4AF37]/15 text-[#D4AF37]"
-                                : "text-stone-300 hover:bg-white/[0.06]"
+          <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.title}>
+                <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[2px] text-stone-500">
+                  {group.title}
+                </p>
+                <ul className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = isNavActive(item.href);
+                    const badgeCount = item.badgeKey
+                      ? (liveCounts[item.badgeKey] ?? 0)
+                      : 0;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          className={`flex items-center justify-between rounded-lg px-2.5 py-2.5 text-xs font-medium transition ${
+                            active
+                              ? "bg-[#D4AF37]/15 text-[#D4AF37]"
+                              : "text-stone-300 hover:bg-white/[0.06]"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Icon size={16} />
+                            <span>{item.label}</span>
+                          </span>
+                          {badgeCount > 0 && (
+                            <span
+                              className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                                active
+                                  ? "bg-[#D4AF37] text-black"
+                                  : "bg-white/10 text-[#D4AF37]"
                               }`}
-                          >
-                            <span className="flex items-center gap-2.5">
-                              <Icon size={16} />
-                              <span>{item.label}</span>
+                            >
+                              {badgeCount}
                             </span>
-                            {item.badge && (
-                              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-stone-400">
-                                {item.badge}
-                              </span>
-                            )}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </nav>
-          </aside>
-        </div>
-      )}
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+
+          <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-white/10 p-3">
+            <Link
+              href="/"
+              target="_blank"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs font-medium text-stone-200 hover:border-[#D4AF37]/40 hover:text-[#D4AF37]"
+            >
+              <ExternalLink size={13} />
+              Storefront
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-2.5 py-2 text-xs font-medium text-red-300 hover:bg-red-500/20"
+            >
+              <LogOut size={13} />
+              Sign Out
+            </button>
+          </div>
+        </aside>
+      </div>
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E7E2D8] bg-white/95 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E7E2D8] bg-white/95 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-700 hover:bg-stone-100 lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-stone-700 transition hover:bg-stone-100 lg:hidden"
             >
               <Menu size={18} />
             </button>
 
-            <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-xs sm:flex">
+            <nav
+              aria-label="Breadcrumb"
+              className="flex min-w-0 items-center gap-1.5 text-xs"
+            >
               {breadcrumbs.map((crumb, idx) => (
-                <span key={crumb.href} className="flex items-center gap-1.5">
+                <span
+                  key={crumb.href}
+                  className={`flex items-center gap-1.5 ${
+                    !crumb.isLast && idx > 0 ? "hidden sm:flex" : "flex"
+                  }`}
+                >
                   {idx > 0 && (
-                    <ChevronRight size={13} className="text-stone-400" />
+                    <ChevronRight size={13} className="shrink-0 text-stone-400" />
                   )}
                   {crumb.isLast ? (
-                    <span className="font-semibold text-[#1C1917]">
+                    <span className="truncate font-semibold text-[#1C1917]">
                       {crumb.label}
                     </span>
                   ) : (
                     <Link
                       href={crumb.href}
-                      className="text-stone-500 hover:text-[#1C1917]"
+                      className="text-stone-500 transition hover:text-[#1C1917]"
                     >
                       {crumb.label}
                     </Link>
@@ -423,94 +620,31 @@ function AdminShellInner({
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            {/* Global Search */}
-            <div ref={searchBoxRef} className="relative hidden md:block">
-              <div className="flex w-64 items-center gap-2 rounded-lg border border-stone-200 bg-[#F7F5EF] px-3 py-1.5 focus-within:border-[#D4AF37] focus-within:bg-white lg:w-72">
-                <Search size={15} className="shrink-0 text-stone-400" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setSearchQuery(next);
-                    if (next.trim().length < 2) {
-                      setSearchResults(null);
-                    }
-                  }}
-                  placeholder="Search products, orders, customers..."
-                  className="w-full bg-transparent text-xs text-[#1C1917] placeholder:text-stone-400 focus:outline-none"
-                />
-              </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Desktop Command Search Trigger */}
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="hidden items-center justify-between gap-4 rounded-xl border border-stone-200 bg-[#F7F5EF] px-3 py-1.5 text-xs text-stone-500 transition hover:border-[#D4AF37] hover:bg-white md:flex md:w-64 lg:w-72"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Search size={14} className="shrink-0 text-stone-400" />
+                <span>Search orders, products, customers...</span>
+              </span>
+              <kbd className="inline-flex shrink-0 items-center gap-0.5 rounded border border-stone-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-stone-500">
+                <Command size={10} />K
+              </kbd>
+            </button>
 
-              {(searchResults || searching) && (
-                <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-stone-200 bg-white p-3 shadow-xl">
-                  {searching ? (
-                    <p className="py-2 text-center text-xs text-stone-500">
-                      Searching...
-                    </p>
-                  ) : !hasSearchHits ? (
-                    <p className="py-2 text-center text-xs text-stone-500">
-                      No matching records found.
-                    </p>
-                  ) : (
-                    <div className="space-y-3 text-xs">
-                      {searchResults.products.length > 0 && (
-                        <div>
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
-                            Products
-                          </p>
-                          {searchResults.products.map((p) => (
-                            <Link
-                              key={p.id}
-                              href="/admin/products"
-                              onClick={() => setSearchResults(null)}
-                              className="block rounded px-2 py-1 hover:bg-stone-100"
-                            >
-                              {p.name}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                      {searchResults.orders.length > 0 && (
-                        <div>
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
-                            Orders
-                          </p>
-                          {searchResults.orders.map((o) => (
-                            <Link
-                              key={o.id}
-                              href="/admin/orders"
-                              onClick={() => setSearchResults(null)}
-                              className="block rounded px-2 py-1 hover:bg-stone-100"
-                            >
-                              {o.orderNumber} — {o.customerName}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                      {searchResults.customers.length > 0 && (
-                        <div>
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
-                            Customers
-                          </p>
-                          {searchResults.customers.map((c) => (
-                            <Link
-                              key={c.id}
-                              href="/admin/customers"
-                              onClick={() => setSearchResults(null)}
-                              className="block rounded px-2 py-1 hover:bg-stone-100"
-                            >
-                              {c.name ?? c.email}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* Mobile Search Icon Button */}
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Global search"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-700 transition hover:bg-stone-100 md:hidden"
+            >
+              <Search size={17} />
+            </button>
 
             {/* Operational Notifications */}
             <div ref={notifRef} className="relative">
@@ -518,48 +652,62 @@ function AdminShellInner({
                 type="button"
                 aria-label="Operational notifications"
                 onClick={() => setNotifOpen((o) => !o)}
-                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-700 hover:bg-stone-100"
+                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-700 transition hover:bg-stone-100"
               >
                 <Bell size={17} />
-                {notifications.length > 0 && (
+                {totalAlerts > 0 && (
                   <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D4AF37] px-1 text-[10px] font-bold text-black">
-                    {notifications.length}
+                    {totalAlerts}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-stone-200 bg-white p-3 shadow-xl">
-                  <p className="border-b border-stone-100 pb-2 text-xs font-semibold text-[#1C1917]">
-                    Operational Alerts
-                  </p>
+                <div className="fixed inset-x-4 top-[68px] z-40 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
+                  <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
+                    <p className="text-xs font-semibold text-[#1C1917]">
+                      Operational Alerts ({totalAlerts})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={fetchNotifications}
+                      aria-label="Refresh operational alerts"
+                      className="rounded-lg p-1 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
+                    >
+                      <RefreshCw
+                        size={13}
+                        className={refreshingNotifs ? "animate-spin" : ""}
+                      />
+                    </button>
+                  </div>
                   {notifications.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-stone-500">
-                      No pending operational alerts.
+                    <p className="py-6 text-center text-xs text-stone-500">
+                      All caught up — no pending alerts.
                     </p>
                   ) : (
-                    <ul className="mt-2 space-y-1.5">
+                    <ul className="mt-2 max-h-80 space-y-1.5 overflow-y-auto">
                       {notifications.map((n) => (
                         <li key={n.id}>
                           <Link
                             href={n.href}
                             onClick={() => setNotifOpen(false)}
-                            className="block rounded-lg p-2 hover:bg-[#F7F5EF]"
+                            className="block rounded-xl p-2.5 transition hover:bg-[#F7F5EF]"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-xs font-medium text-[#1C1917]">
                                 {n.title}
                               </p>
                               <span
-                                className={`h-2 w-2 shrink-0 rounded-full ${n.severity === "critical"
+                                className={`h-2 w-2 shrink-0 rounded-full ${
+                                  n.severity === "critical"
                                     ? "bg-red-500"
                                     : n.severity === "warning"
                                       ? "bg-amber-500"
                                       : "bg-blue-500"
-                                  }`}
+                                }`}
                               />
                             </div>
-                            <p className="text-[11px] text-stone-500">
+                            <p className="mt-0.5 text-[11px] text-stone-500">
                               {n.detail}
                             </p>
                           </Link>
@@ -576,7 +724,7 @@ function AdminShellInner({
               <button
                 type="button"
                 onClick={() => setProfileOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-lg border border-stone-200 bg-[#F7F5EF] px-2.5 py-1.5 text-left hover:border-[#D4AF37]"
+                className="flex items-center gap-2 rounded-lg border border-stone-200 bg-[#F7F5EF] px-2.5 py-1.5 text-left transition hover:border-[#D4AF37]"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1C1917] text-xs font-semibold text-[#D4AF37]">
                   {(admin.name ?? admin.email ?? "A").charAt(0).toUpperCase()}
@@ -591,7 +739,7 @@ function AdminShellInner({
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-stone-200 bg-white p-2 shadow-xl">
+                <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-stone-200 bg-white p-2 shadow-xl">
                   <div className="border-b border-stone-100 px-3 py-2">
                     <p className="truncate text-xs font-semibold text-[#1C1917]">
                       {admin.name ?? "Administrator"}
@@ -604,21 +752,28 @@ function AdminShellInner({
                     <Link
                       href="/admin/profile"
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-stone-700 hover:bg-[#F7F5EF]"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-stone-700 hover:bg-[#F7F5EF]"
                     >
                       <UserCog size={14} /> Profile &amp; Security
                     </Link>
                     <Link
+                      href="/admin/settings"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-stone-700 hover:bg-[#F7F5EF]"
+                    >
+                      <Settings size={14} /> Store Settings
+                    </Link>
+                    <Link
                       href="/admin/activity"
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-stone-700 hover:bg-[#F7F5EF]"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-stone-700 hover:bg-[#F7F5EF]"
                     >
                       <Activity size={14} /> Activity Log
                     </Link>
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-red-600 hover:bg-red-50"
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-red-600 hover:bg-red-50"
                     >
                       <LogOut size={14} /> Sign Out
                     </button>
@@ -629,8 +784,179 @@ function AdminShellInner({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:p-8">
+          {children}
+        </main>
       </div>
+
+      {/* Global Command Search Modal (Cmd/Ctrl + K) */}
+      {commandOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Global admin search"
+          className="fixed inset-0 z-[75] flex items-start justify-center bg-black/50 px-4 pt-16 backdrop-blur-xs sm:pt-24"
+        >
+          <div className="fixed inset-0" onClick={closeCommand} />
+          <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-[#E7E2D8] bg-white shadow-2xl">
+            <div className="flex items-center gap-3 border-b border-stone-100 px-4 py-3.5">
+              <Search size={17} className="shrink-0 text-stone-400" />
+              <input
+                ref={commandInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSearchQuery(next);
+                  if (next.trim().length < 2) {
+                    setSearchResults(null);
+                  }
+                }}
+                placeholder="Search products, categories, orders, or customers..."
+                className="w-full bg-transparent text-sm text-[#1C1917] placeholder:text-stone-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={closeCommand}
+                aria-label="Close search"
+                className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="max-h-[65vh] overflow-y-auto p-3">
+              {searchQuery.trim().length < 2 ? (
+                <div>
+                  <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[2px] text-stone-400">
+                    Quick Navigation
+                  </p>
+                  <div className="grid gap-1 sm:grid-cols-2">
+                    {QUICK_ROUTES.map((r) => (
+                      <Link
+                        key={r.href}
+                        href={r.href}
+                        onClick={closeCommand}
+                        className="flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium text-stone-700 transition hover:bg-[#F7F5EF] hover:text-[#1C1917]"
+                      >
+                        <span>{r.label}</span>
+                        <span className="text-[10px] text-stone-400">
+                          {r.group}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : searching ? (
+                <p className="py-8 text-center text-xs text-stone-500">
+                  Searching Crunch &amp; Clove records...
+                </p>
+              ) : !hasSearchHits ? (
+                <p className="py-8 text-center text-xs text-stone-500">
+                  No matching products, categories, orders, or customers found.
+                </p>
+              ) : (
+                <div className="space-y-4 text-xs">
+                  {searchResults.products.length > 0 && (
+                    <div>
+                      <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                        Products
+                      </p>
+                      {searchResults.products.map((p) => (
+                        <Link
+                          key={p.id}
+                          href={`/admin/products/${p.id}/edit`}
+                          onClick={closeCommand}
+                          className="flex items-center justify-between rounded-xl px-3 py-2 hover:bg-[#F7F5EF]"
+                        >
+                          <span className="font-medium text-[#1C1917]">
+                            {p.name}
+                          </span>
+                          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] text-stone-600">
+                            {p.status}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.categories.length > 0 && (
+                    <div>
+                      <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                        Categories
+                      </p>
+                      {searchResults.categories.map((cat) => (
+                        <Link
+                          key={cat.id}
+                          href="/admin/categories"
+                          onClick={closeCommand}
+                          className="flex items-center justify-between rounded-xl px-3 py-2 hover:bg-[#F7F5EF]"
+                        >
+                          <span className="font-medium text-[#1C1917]">
+                            {cat.name}
+                          </span>
+                          <span className="font-mono text-[10px] text-stone-400">
+                            /{cat.slug}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.orders.length > 0 && (
+                    <div>
+                      <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                        Orders
+                      </p>
+                      {searchResults.orders.map((o) => (
+                        <Link
+                          key={o.id}
+                          href={`/admin/orders/${o.id}`}
+                          onClick={closeCommand}
+                          className="flex items-center justify-between rounded-xl px-3 py-2 hover:bg-[#F7F5EF]"
+                        >
+                          <span className="font-medium text-[#1C1917]">
+                            {o.orderNumber} — {o.customerName}
+                          </span>
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                            {o.status}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.customers.length > 0 && (
+                    <div>
+                      <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                        Customers
+                      </p>
+                      {searchResults.customers.map((c) => (
+                        <Link
+                          key={c.id}
+                          href={`/admin/customers/${c.id}`}
+                          onClick={closeCommand}
+                          className="flex items-center justify-between rounded-xl px-3 py-2 hover:bg-[#F7F5EF]"
+                        >
+                          <span className="font-medium text-[#1C1917]">
+                            {c.name ?? "Customer"}
+                          </span>
+                          <span className="text-stone-500">{c.email}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-stone-100 bg-[#FAF8F3] px-4 py-2 text-[11px] text-stone-400">
+              <span>Click any result to open</span>
+              <span>ESC to close</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -650,4 +976,3 @@ export default function AdminShell({
     </ToastProvider>
   );
 }
-

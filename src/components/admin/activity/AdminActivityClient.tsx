@@ -183,7 +183,51 @@ return (
               No activity logs recorded for this filter.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* Mobile Cards */}
+              <div className="divide-y divide-stone-100 md:hidden">
+                {items.map((item) => {
+                  const isExpanded = expandedId === item.id;
+                  return (
+                    <div key={item.id} className="space-y-1.5 p-4 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-semibold text-[#1C1917]">
+                          {item.action}
+                        </p>
+                        <span className="shrink-0 text-[11px] tabular-nums text-stone-400">
+                          {new Date(item.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="text-stone-600">
+                        {item.resource}
+                        {item.resourceId ? ` (${item.resourceId.slice(0, 8)})` : ""}{" "}
+                        · {item.admin.name ?? item.admin.email}
+                      </p>
+                      {item.metadata && (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedId(isExpanded ? null : item.id)
+                            }
+                            className="text-[11px] font-medium text-[#8B6914] hover:underline"
+                          >
+                            {isExpanded ? "Hide metadata" : "View metadata"}
+                          </button>
+                          {isExpanded && (
+                            <pre className="mt-1.5 overflow-x-auto rounded-lg bg-[#F7F5EF] p-2 font-mono text-[10px] text-stone-700">
+                              {item.metadata}
+                            </pre>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-stone-100 bg-[#F7F5EF] text-stone-500">
                   <tr>
@@ -246,6 +290,7 @@ return (
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
 

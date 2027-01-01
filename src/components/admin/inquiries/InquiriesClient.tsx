@@ -268,7 +268,55 @@ export default function InquiriesClient() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[#e8e2d9] bg-white">
-          <div className="overflow-x-auto">
+          {/* Mobile Cards */}
+          <div className="divide-y divide-[#e8e2d9] md:hidden">
+            {inquiries.map((row) => (
+              <div key={row.id} className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-stone-900">
+                      {row.subject}
+                    </p>
+                    <p className="truncate text-xs text-stone-600">
+                      {row.name} · {row.email}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium ${STATUS_BADGE[row.status]}`}
+                  >
+                    {row.status.replace("_", " ")}
+                  </span>
+                </div>
+                <p className="line-clamp-2 text-xs text-stone-500">
+                  {row.message}
+                </p>
+                <div className="flex items-center justify-between pt-1 text-xs">
+                  <span className="text-[11px] text-stone-400">
+                    {new Date(row.createdAt).toLocaleDateString("en-IN")}
+                  </span>
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openDetail(row)}
+                      className="rounded-xl border border-[#e8e2d9] px-3 py-1.5 text-xs font-medium text-stone-700"
+                    >
+                      Manage
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(row)}
+                      aria-label="Delete inquiry"
+                      className="rounded-xl border border-red-200 p-1.5 text-red-600"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#e8e2d9] bg-[#faf8f3] text-xs uppercase tracking-wider text-stone-500">
                 <tr>

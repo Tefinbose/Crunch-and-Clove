@@ -378,7 +378,110 @@ export default function ProductsListClient() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-stone-100 md:hidden">
+              {items.map((p) => (
+                <div key={p.id} className="space-y-3 p-4">
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${p.name}`}
+                      checked={selectedIds.includes(p.id)}
+                      onChange={() => toggleSelect(p.id)}
+                      className="mt-1 h-4 w-4 shrink-0 accent-[#1C1917]"
+                    />
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+                      {p.primaryImage ? (
+                        <Image
+                          src={p.primaryImage}
+                          alt={p.name}
+                          fill
+                          unoptimized
+                          sizes="48px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-stone-400">
+                          <Package size={16} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <Link
+                          href={`/admin/products/${p.id}/edit`}
+                          className="truncate text-sm font-semibold text-[#1C1917] hover:text-[#8B6914]"
+                        >
+                          {p.name}
+                        </Link>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            p.status === "ACTIVE"
+                              ? "bg-emerald-50 text-[#2E7D32]"
+                              : p.status === "DRAFT"
+                                ? "bg-amber-50 text-amber-800"
+                                : "bg-stone-100 text-stone-500"
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-stone-500">
+                        {p.category.name}
+                        {p.isFeatured && " · Featured"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-4 tabular-nums">
+                      <span>
+                        Price:{" "}
+                        <strong>
+                          {p.startingPrice !== null
+                            ? `₹${p.startingPrice}`
+                            : "Unset"}
+                        </strong>
+                      </span>
+                      <span>
+                        Stock:{" "}
+                        <strong
+                          className={
+                            p.totalStock <= 0
+                              ? "text-red-600"
+                              : "text-[#1C1917]"
+                          }
+                        >
+                          {p.totalStock}
+                        </strong>
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={`/admin/products/${p.id}/edit`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-medium text-stone-700"
+                      >
+                        <Edit3 size={12} /> Edit
+                      </Link>
+                      {p.status !== "ARCHIVED" && (
+                        <button
+                          type="button"
+                          onClick={() => handleArchive(p)}
+                          aria-label={`Archive ${p.name}`}
+                          className="rounded-lg border border-stone-200 p-1.5 text-stone-500 hover:border-red-300 hover:text-red-600"
+                        >
+                          <Archive size={12} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stone-100 bg-[#F7F5EF] text-stone-500">
                 <tr>
@@ -528,6 +631,7 @@ export default function ProductsListClient() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

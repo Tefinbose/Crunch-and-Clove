@@ -275,7 +275,70 @@ export default function PaymentsClient() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-stone-100 md:hidden">
+              {items.map((p) => (
+                <div key={p.id} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Link
+                        href={`/admin/orders/${p.orderId}`}
+                        className="font-mono text-sm font-semibold text-[#1C1917] hover:text-[#8B6914]"
+                      >
+                        {p.orderNumber}
+                      </Link>
+                      <p className="mt-0.5 text-xs text-stone-600">
+                        {p.customerName} · {p.provider}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                        p.status === "PAID"
+                          ? "bg-emerald-50 text-[#2E7D32]"
+                          : p.status === "FAILED"
+                            ? "bg-red-50 text-red-700"
+                            : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {p.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold tabular-nums text-[#1C1917]">
+                      ₹{p.amount}
+                      {p.refundedAmount > 0 && (
+                        <span className="ml-1.5 text-[10px] font-normal text-red-600">
+                          (Refunded ₹{p.refundedAmount})
+                        </span>
+                      )}
+                    </span>
+                    {p.provider === "COD" &&
+                    p.status === "PENDING" &&
+                    p.orderStatus !== "CANCELLED" ? (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkCodPaid(p)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-medium text-[#2E7D32]"
+                      >
+                        <CheckCircle2 size={12} /> Mark Paid
+                      </button>
+                    ) : p.provider === "RAZORPAY" && p.status === "PAID" ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRefund(p)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-medium text-red-700"
+                      >
+                        <RotateCcw size={12} /> Refund
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stone-100 bg-[#F7F5EF] text-stone-500">
                 <tr>
@@ -359,6 +422,7 @@ export default function PaymentsClient() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

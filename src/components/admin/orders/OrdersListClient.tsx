@@ -191,7 +191,57 @@ export default function OrdersListClient() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-stone-100 md:hidden">
+              {items.map((o) => (
+                <div key={o.id} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Link
+                        href={`/admin/orders/${o.id}`}
+                        className="font-mono text-sm font-semibold text-[#1C1917] hover:text-[#8B6914]"
+                      >
+                        {o.orderNumber}
+                      </Link>
+                      <p className="mt-0.5 text-xs font-medium text-stone-700">
+                        {o.customerName} · {o.customerPhone}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                        o.status === "DELIVERED"
+                          ? "bg-emerald-50 text-[#2E7D32]"
+                          : o.status === "CANCELLED" || o.status === "RETURNED"
+                            ? "bg-red-50 text-red-700"
+                            : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {o.status}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-3">
+                      <span className="font-semibold tabular-nums text-[#1C1917]">
+                        ₹{o.total.toLocaleString("en-IN")}
+                      </span>
+                      <span className="text-stone-500">
+                        {o.paymentMethod} ({o.paymentStatus})
+                      </span>
+                    </div>
+                    <Link
+                      href={`/admin/orders/${o.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-1.5 text-[11px] font-medium text-stone-700 hover:border-[#D4AF37]"
+                    >
+                      <Eye size={12} /> Manage
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stone-100 bg-[#F7F5EF] text-stone-500">
                 <tr>
@@ -276,6 +326,7 @@ export default function OrdersListClient() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

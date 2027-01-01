@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -38,10 +39,22 @@ export function ConfirmDialogProvider({
     });
   }, []);
 
-  const close = (result: boolean) => {
-    state?.resolve(result);
-    setState(null);
-  };
+  const close = useCallback(
+    (result: boolean) => {
+      state?.resolve(result);
+      setState(null);
+    },
+    [state],
+  );
+
+  useEffect(() => {
+    if (!state) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [state, close]);
 
   const value = useMemo(() => ({ confirm }), [confirm]);
 
@@ -52,9 +65,13 @@ export function ConfirmDialogProvider({
         <div
           role="dialog"
           aria-modal="true"
+          onClick={() => close(false)}
           className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-[#E7E2D8] bg-white p-6 shadow-2xl transition-all"
+          >
             <h3 className="text-lg font-semibold text-[#1C1917]">
               {state.options.title}
             </h3>

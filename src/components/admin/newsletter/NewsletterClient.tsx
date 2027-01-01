@@ -256,7 +256,59 @@ export default function NewsletterClient() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[#e8e2d9] bg-white">
-          <div className="overflow-x-auto">
+          {/* Mobile Cards */}
+          <div className="divide-y divide-[#e8e2d9] md:hidden">
+            {subscribers.map((row) => (
+              <div key={row.id} className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 truncate text-sm font-medium text-stone-900">
+                    {row.email}
+                  </p>
+                  {row.status === NewsletterStatus.SUBSCRIBED ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                      <CheckCircle2 size={11} /> SUBSCRIBED
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-stone-100 px-2.5 py-0.5 text-[10px] font-medium text-stone-600">
+                      UNSUBSCRIBED
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[11px] text-stone-400">
+                    {new Date(row.subscribedAt).toLocaleDateString("en-IN")}
+                  </span>
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleStatusToggle(row)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#e8e2d9] px-3 py-1.5 text-xs font-medium text-stone-700"
+                    >
+                      {row.status === NewsletterStatus.SUBSCRIBED ? (
+                        <>
+                          <UserMinus size={12} /> Unsubscribe
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus size={12} /> Reactivate
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(row)}
+                      aria-label="Delete subscriber"
+                      className="rounded-xl border border-red-200 p-1.5 text-red-600"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#e8e2d9] bg-[#faf8f3] text-xs uppercase tracking-wider text-stone-500">
                 <tr>
