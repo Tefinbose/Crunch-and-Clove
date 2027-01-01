@@ -7,6 +7,7 @@ import {
   Activity,
   BarChart3,
   Bell,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Command,
@@ -175,6 +176,8 @@ function AdminShellInner({
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [navFilter, setNavFilter] = useState("");
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [liveCounts, setLiveCounts] = useState<OperationalCounts>({});
@@ -187,6 +190,7 @@ function AdminShellInner({
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const commandInputRef = useRef<HTMLInputElement>(null);
+  const drawerTouchStartX = useRef<number | null>(null);
 
   const fetchNotifications = useCallback(async () => {
     setRefreshingNotifs(true);
@@ -238,12 +242,28 @@ function AdminShellInner({
     };
   }, [pathname]);
 
-  // Global keyboard shortcuts: Cmd/Ctrl + K for command search, Escape to close overlays
+  // Global keyboard shortcuts: Cmd/Ctrl + K for command search, Cmd/Ctrl + B for sidebar toggle, Escape to close overlays
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandOpen((prev) => !prev);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setCollapsed((prev) => {
+          const next = !prev;
+          try {
+            window.localStorage.setItem(
+              "cc_admin_sidebar_collapsed",
+              next ? "1" : "0",
+            );
+          } catch {
+            // Ignore storage errors
+          }
+          return next;
+        });
         return;
       }
       if (e.key === "Escape") {
@@ -366,30 +386,65 @@ function AdminShellInner({
 
   const totalAlerts = notifications.length;
 
+  const normalizedNavFilter = navFilter.trim().toLowerCase();
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: normalizedNavFilter
+      ? group.items.filter(
+          (i) =>
+            i.label.toLowerCase().includes(normalizedNavFilter) ||
+            group.title.toLowerCase().includes(normalizedNavFilter),
+        )
+      : group.items,
+  })).filter((g) => g.items.length > 0);
+
+  const toggleGroupCollapsed = (title: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [title]: !prev[title] }));
+  };
+
   return (
     <div className="flex min-h-screen bg-[#F7F5EF] font-body text-[#1C1917]">
-      {/* Desktop Sidebar */}
+      {/* Sticky Tablet Icon Rail (md) & Collapsible Desktop Sidebar (lg+) */}
       <aside
-        className={`hidden shrink-0 flex-col border-r border-stone-800 bg-[#141210] text-stone-200 transition-[width] duration-200 lg:flex ${
-          collapsed ? "w-[74px]" : "w-64"
+        aria-label="Sidebar navigation"
+        className={`hidden shrink-0 flex-col border-r border-stone-800 bg-[#141210] text-stone-200 transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-[100dvh] md:w-[74px] ${
+          collapsed ? "lg:w-[74px]" : "lg:w-64"
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
-          {!collapsed && (
-            <Link href="/admin/dashboard" className="min-w-0">
-              <p className="truncate text-sm font-semibold tracking-tight text-[#D4AF37]">
-                Crunch &amp; Clove
-              </p>
-              <p className="truncate text-[10px] uppercase tracking-[2px] text-stone-400">
-                Admin Console
-              </p>
-            </Link>
-          )}
+        <div
+          className={`flex h-16 shrink-0 items-center border-b border-white/10 px-3 ${
+            collapsed
+              ? "justify-center lg:px-3"
+              : "justify-center lg:justify-between lg:px-4"
+          }`}
+        >
+          <Link
+            href="/admin/dashboard"
+            className={`min-w-0 hidden ${collapsed ? "lg:hidden" : "lg:block"}`}
+          >
+            <p className="truncate text-sm font-semibold tracking-tight text-[#D4AF37]">
+              Crunch &amp; Clove
+            </p>
+            <p className="truncate text-[10px] uppercase tracking-[2px] text-stone-400">
+              Admin Console
+            </p>
+          </Link>
+
+          {/* Tablet (md) opens full slide-over drawer; Desktop (lg+) toggles collapse */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open full navigation menu"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-stone-400 transition hover:bg-white/10 hover:text-white lg:hidden"
+          >
+            <PanelLeftOpen size={18} />
+          </button>
           <button
             type="button"
             onClick={toggleSidebarCollapsed}
+            title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-400 transition hover:bg-white/10 hover:text-white"
+            className="hidden h-8 w-8 items-center justify-center rounded-lg text-stone-400 transition hover:bg-white/10 hover:text-white lg:flex"
           >
             {collapsed ? (
               <PanelLeftOpen size={17} />
@@ -399,74 +454,139 @@ function AdminShellInner({
           </button>
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.title}>
-              {!collapsed && (
-                <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[2px] text-stone-500">
-                  {group.title}
-                </p>
-              )}
-              <ul className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = isNavActive(item.href);
-                  const badgeCount = item.badgeKey
-                    ? (liveCounts[item.badgeKey] ?? 0)
-                    : 0;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        title={collapsed ? item.label : undefined}
-                        className={`group relative flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-all ${
-                          active
-                            ? "bg-[#D4AF37]/15 text-[#D4AF37] shadow-2xs"
-                            : "text-stone-300 hover:bg-white/[0.06] hover:text-white"
-                        }`}
-                      >
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <Icon size={16} className="shrink-0" />
-                          {!collapsed && (
-                            <span className="truncate">{item.label}</span>
-                          )}
-                        </span>
-                        {!collapsed && badgeCount > 0 && (
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+        {/* Sidebar Quick Module Filter (shown when expanded on desktop) */}
+        <div
+          className={`hidden border-b border-white/10 px-3 py-2.5 ${
+            collapsed ? "lg:hidden" : "lg:block"
+          }`}
+        >
+          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 focus-within:border-[#D4AF37]/50">
+            <Search size={13} className="shrink-0 text-stone-500" />
+            <input
+              type="search"
+              value={navFilter}
+              onChange={(e) => setNavFilter(e.target.value)}
+              placeholder="Filter menu..."
+              className="w-full bg-transparent text-xs text-stone-200 placeholder:text-stone-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3.5 lg:px-3">
+          {visibleGroups.map((group) => {
+            const isGroupCollapsed =
+              !collapsed &&
+              !normalizedNavFilter &&
+              Boolean(collapsedGroups[group.title]);
+
+            return (
+              <div key={group.title}>
+                <button
+                  type="button"
+                  onClick={() => toggleGroupCollapsed(group.title)}
+                  aria-expanded={!isGroupCollapsed}
+                  className={`mb-1.5 hidden w-full items-center justify-between px-2.5 text-[10px] font-semibold uppercase tracking-[2px] text-stone-500 transition hover:text-stone-300 ${
+                    collapsed ? "lg:hidden" : "lg:flex"
+                  }`}
+                >
+                  <span>{group.title}</span>
+                  <ChevronDown
+                    size={12}
+                    className={`transition-transform duration-150 ${
+                      isGroupCollapsed ? "-rotate-90" : ""
+                    }`}
+                  />
+                </button>
+                {!isGroupCollapsed && (
+                  <ul className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = isNavActive(item.href);
+                      const badgeCount = item.badgeKey
+                        ? (liveCounts[item.badgeKey] ?? 0)
+                        : 0;
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            title={
+                              badgeCount > 0
+                                ? `${item.label} (${badgeCount})`
+                                : item.label
+                            }
+                            className={`group relative flex items-center rounded-xl px-2.5 py-2 text-xs font-medium transition-all ${
+                              collapsed
+                                ? "justify-center"
+                                : "justify-center lg:justify-between"
+                            } ${
                               active
-                                ? "bg-[#D4AF37] text-black"
-                                : "bg-white/10 text-[#D4AF37]"
+                                ? "bg-[#D4AF37]/15 text-[#D4AF37] shadow-2xs"
+                                : "text-stone-300 hover:bg-white/[0.06] hover:text-white"
                             }`}
                           >
-                            {badgeCount}
-                          </span>
-                        )}
-                        {collapsed && badgeCount > 0 && (
-                          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#D4AF37]" />
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+                            {active && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#D4AF37]"
+                              />
+                            )}
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <Icon size={17} className="shrink-0" />
+                              <span
+                                className={`hidden truncate ${
+                                  collapsed ? "lg:hidden" : "lg:inline"
+                                }`}
+                              >
+                                {item.label}
+                              </span>
+                            </span>
+                            {badgeCount > 0 && (
+                              <>
+                                <span
+                                  className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                                    collapsed ? "lg:hidden" : "lg:inline-flex"
+                                  } ${
+                                    active
+                                      ? "bg-[#D4AF37] text-black"
+                                      : "bg-white/10 text-[#D4AF37]"
+                                  }`}
+                                >
+                                  {badgeCount}
+                                </span>
+                                <span
+                                  className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#D4AF37] ${
+                                    collapsed ? "block" : "block lg:hidden"
+                                  }`}
+                                />
+                              </>
+                            )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
-        <div className="border-t border-white/10 p-3">
+        <div className="shrink-0 border-t border-white/10 p-2.5 lg:p-3">
           <Link
             href="/"
             target="_blank"
-            className="flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-stone-300 transition hover:border-[#D4AF37]/40 hover:text-[#D4AF37]"
+            title="View Storefront"
+            className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-xs font-medium text-stone-300 transition hover:border-[#D4AF37]/40 hover:text-[#D4AF37]"
           >
-            <ExternalLink size={14} />
-            {!collapsed && <span>View Storefront</span>}
+            <ExternalLink size={15} className="shrink-0" />
+            <span className={`hidden ${collapsed ? "lg:hidden" : "lg:inline"}`}>
+              View Storefront
+            </span>
           </Link>
         </div>
       </aside>
 
-      {/* Smooth Slide-In Mobile Navigation Drawer */}
+      {/* Smooth Slide-In Drawer for Mobile (< md) & Expandable Tablet Overlay (md..lg) */}
       <div
         className={`fixed inset-0 z-50 lg:hidden ${
           mobileOpen ? "pointer-events-auto" : "pointer-events-none"
@@ -483,6 +603,16 @@ function AdminShellInner({
           role="dialog"
           aria-modal="true"
           aria-label="Admin navigation menu"
+          onTouchStart={(e) => {
+            drawerTouchStartX.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (drawerTouchStartX.current === null) return;
+            const deltaX =
+              (e.changedTouches[0]?.clientX ?? 0) - drawerTouchStartX.current;
+            drawerTouchStartX.current = null;
+            if (deltaX < -55) setMobileOpen(false);
+          }}
           className={`relative flex h-full w-72 max-w-[85vw] flex-col bg-[#141210] text-stone-200 shadow-2xl transition-transform duration-200 ease-out ${
             mobileOpen ? "translate-x-0" : "-translate-x-full"
           }`}
@@ -506,59 +636,95 @@ function AdminShellInner({
             </button>
           </div>
 
-          <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-            {NAV_GROUPS.map((group) => (
-              <div key={group.title}>
-                <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[2px] text-stone-500">
-                  {group.title}
-                </p>
-                <ul className="space-y-0.5">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = isNavActive(item.href);
-                    const badgeCount = item.badgeKey
-                      ? (liveCounts[item.badgeKey] ?? 0)
-                      : 0;
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          onClick={() => setMobileOpen(false)}
-                          className={`flex items-center justify-between rounded-lg px-2.5 py-2.5 text-xs font-medium transition ${
-                            active
-                              ? "bg-[#D4AF37]/15 text-[#D4AF37]"
-                              : "text-stone-300 hover:bg-white/[0.06]"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <Icon size={16} />
-                            <span>{item.label}</span>
-                          </span>
-                          {badgeCount > 0 && (
-                            <span
-                              className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+          <div className="border-b border-white/10 px-3 py-2.5">
+            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 focus-within:border-[#D4AF37]/50">
+              <Search size={14} className="shrink-0 text-stone-500" />
+              <input
+                type="search"
+                value={navFilter}
+                onChange={(e) => setNavFilter(e.target.value)}
+                placeholder="Filter menu..."
+                className="w-full bg-transparent text-xs text-stone-200 placeholder:text-stone-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+            {visibleGroups.map((group) => {
+              const isGroupCollapsed =
+                !normalizedNavFilter && Boolean(collapsedGroups[group.title]);
+              return (
+                <div key={group.title}>
+                  <button
+                    type="button"
+                    onClick={() => toggleGroupCollapsed(group.title)}
+                    aria-expanded={!isGroupCollapsed}
+                    className="mb-1.5 flex w-full items-center justify-between px-2.5 text-[10px] font-semibold uppercase tracking-[2px] text-stone-500"
+                  >
+                    <span>{group.title}</span>
+                    <ChevronDown
+                      size={12}
+                      className={`transition-transform duration-150 ${
+                        isGroupCollapsed ? "-rotate-90" : ""
+                      }`}
+                    />
+                  </button>
+                  {!isGroupCollapsed && (
+                    <ul className="space-y-0.5">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = isNavActive(item.href);
+                        const badgeCount = item.badgeKey
+                          ? (liveCounts[item.badgeKey] ?? 0)
+                          : 0;
+                        return (
+                          <li key={item.href}>
+                            <Link
+                              href={item.href}
+                              onClick={() => setMobileOpen(false)}
+                              className={`relative flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium transition ${
                                 active
-                                  ? "bg-[#D4AF37] text-black"
-                                  : "bg-white/10 text-[#D4AF37]"
+                                  ? "bg-[#D4AF37]/15 text-[#D4AF37]"
+                                  : "text-stone-300 hover:bg-white/[0.06]"
                               }`}
                             >
-                              {badgeCount}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+                              {active && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#D4AF37]"
+                                />
+                              )}
+                              <span className="flex items-center gap-2.5">
+                                <Icon size={16} />
+                                <span>{item.label}</span>
+                              </span>
+                              {badgeCount > 0 && (
+                                <span
+                                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                                    active
+                                      ? "bg-[#D4AF37] text-black"
+                                      : "bg-white/10 text-[#D4AF37]"
+                                  }`}
+                                >
+                                  {badgeCount}
+                                </span>
+                              )}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
           </nav>
 
           <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-white/10 p-3">
             <Link
               href="/"
               target="_blank"
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs font-medium text-stone-200 hover:border-[#D4AF37]/40 hover:text-[#D4AF37]"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2.5 text-xs font-medium text-stone-200 hover:border-[#D4AF37]/40 hover:text-[#D4AF37]"
             >
               <ExternalLink size={13} />
               Storefront
@@ -566,7 +732,7 @@ function AdminShellInner({
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-2.5 py-2 text-xs font-medium text-red-300 hover:bg-red-500/20"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 px-2.5 py-2.5 text-xs font-medium text-red-300 hover:bg-red-500/20"
             >
               <LogOut size={13} />
               Sign Out
@@ -584,7 +750,7 @@ function AdminShellInner({
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-stone-700 transition hover:bg-stone-100 lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 text-stone-700 transition hover:bg-stone-100 md:hidden"
             >
               <Menu size={18} />
             </button>
