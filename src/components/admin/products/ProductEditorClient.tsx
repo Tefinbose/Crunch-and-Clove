@@ -10,9 +10,11 @@ import {
   ArrowLeft,
   ArrowUp,
   CheckCircle2,
+  ExternalLink,
   ImagePlus,
   Plus,
   Save,
+  Send,
   Star,
   Trash2,
   Upload,
@@ -99,25 +101,19 @@ export default function ProductEditorClient({
       ? [
           {
             sku: "",
-            weightGrams: 100,
-            price: "",
-            compareAtPrice: "",
-            stock: 0,
-            lowStockLimit: 5,
-            isActive: false,
-          },
-          {
-            sku: "",
             weightGrams: 200,
             price: "",
             compareAtPrice: "",
             stock: 0,
             lowStockLimit: 5,
-            isActive: false,
+            isActive: true,
           },
         ]
       : [],
   );
+  const [savedVariantsSnapshot, setSavedVariantsSnapshot] = useState<
+    VariantRow[]
+  >([]);
 
   // Add-variant form (used in edit mode)
   const [addVarOpen, setAddVarOpen] = useState(false);
@@ -128,7 +124,7 @@ export default function ProductEditorClient({
     compareAtPrice: "",
     stock: 0,
     lowStockLimit: 5,
-    isActive: false,
+    isActive: true,
   });
 
   const applyLoadedProduct = useCallback(
@@ -198,19 +194,19 @@ export default function ProductEditorClient({
           isPrimary: img.isPrimary,
         })),
       );
-      setVariants(
-        p.variants.map((v) => ({
-          id: v.id,
-          sku: v.sku,
-          weightGrams: v.weightGrams,
-          price: v.price !== null ? String(v.price) : "",
-          compareAtPrice:
-            v.compareAtPrice !== null ? String(v.compareAtPrice) : "",
-          stock: v.stock,
-          lowStockLimit: v.lowStockLimit,
-          isActive: v.isActive,
-        })),
-      );
+      const mappedVariants = p.variants.map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        weightGrams: v.weightGrams,
+        price: v.price !== null ? String(v.price) : "",
+        compareAtPrice:
+          v.compareAtPrice !== null ? String(v.compareAtPrice) : "",
+        stock: v.stock,
+        lowStockLimit: v.lowStockLimit,
+        isActive: v.isActive,
+      }));
+      setVariants(mappedVariants);
+      setSavedVariantsSnapshot(mappedVariants);
     },
     [],
   );
@@ -283,10 +279,24 @@ export default function ProductEditorClient({
     publishIssues.push("Selected category is inactive.");
   if (images.length === 0)
     publishIssues.push("At least one product image is required.");
-  const hasValidActiveVariant = variants.some((v) => {
-    const num = v.price.trim() === "" ? null : Number(v.price);
-    return v.isActive && num !== null && Number.isFinite(num) && num > 0;
-  });
+  const pendingNewVarReady = (() => {
+    if (mode !== "edit" || !addVarOpen) return false;
+    const num = newVar.price.trim() === "" ? null : Number(newVar.price);
+    return (
+      newVar.sku.trim().length >= 2 &&
+      newVar.isActive &&
+      num !== null &&
+      Number.isFinite(num) &&
+      num > 0
+    );
+  })();
+
+  const hasValidActiveVariant =
+    pendingNewVarReady ||
+    variants.some((v) => {
+      const num = v.price.trim() === "" ? null : Number(v.price);
+      return v.isActive && num !== null && Number.isFinite(num) && num > 0;
+    });
   if (!hasValidActiveVariant) {
     publishIssues.push(
       "At least one active variant with a price > ₹0 is required.",
@@ -304,11 +314,28 @@ export default function ProductEditorClient({
     }
   };
 
-  const handleSaveProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitProduct = async (targetStatus: ProductStatusValue) => {
+    if (targetStatus === "ACTIVE" && publishIssues.length > 0) {
+      pushToast({
+        type: "error",
+        title: "Cannot publish yet",
+        description: publishIssues.join(" "),
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       if (mode === "create") {
+        const cleanedVariants = variants.filter((v) => {
+          const isBlank =
+            v.sku.trim() === "" &&
+            v.price.trim() === "" &&
+            v.compareAtPrice.trim() === "" &&
+            Number(v.stock) === 0;
+          return targetStatus === "ACTIVE" || !isBlank;
+        });
+
         const res = await fetch("/api/v1/admin/products", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -326,7 +353,7 @@ export default function ProductEditorClient({
             originCountry: originCountry || null,
             spiceLevel: Number(spiceLevel) || 0,
             accentColor: accentColor || null,
-            status,
+            status: targetStatus,
             isFeatured,
             isBestSeller,
             isNewArrival,
@@ -338,7 +365,7 @@ export default function ProductEditorClient({
               sortOrder: i,
               isPrimary: img.isPrimary,
             })),
-            variants: variants.map((v) => ({
+            variants: cleanedVariants.map((v) => ({
               sku: v.sku,
               weightGrams: Number(v.weightGrams),
               price: v.price.trim() === "" ? null : Number(v.price),
@@ -364,12 +391,116 @@ export default function ProductEditorClient({
           });
           return;
         }
-        pushToast({ type: "success", title: "Product created" });
+        pushToast({
+          type: "success",
+          title:
+            targetStatus === "ACTIVE"
+              ? "Product created and published"
+              : "Product saved as draft",
+        });
         router.push(`/admin/products/${json.data.product.id}/edit`);
         return;
       }
 
       if (!productId) return;
+
+      // Save any pending new variant form that was filled out before clicking Save
+      if (
+        addVarOpen &&
+        (newVar.sku.trim() !== "" || newVar.price.trim() !== "")
+      ) {
+        const varRes = await fetch(
+          `/api/v1/admin/products/${productId}/variants`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sku: newVar.sku,
+              weightGrams: Number(newVar.weightGrams),
+              price: newVar.price.trim() === "" ? null : Number(newVar.price),
+              compareAtPrice:
+                newVar.compareAtPrice.trim() === ""
+                  ? null
+                  : Number(newVar.compareAtPrice),
+              stock: Number(newVar.stock) || 0,
+              lowStockLimit: Number(newVar.lowStockLimit) || 5,
+              isActive: newVar.isActive,
+            }),
+          },
+        );
+        const varJson = await varRes.json();
+        if (!varRes.ok || !varJson.success) {
+          pushToast({
+            type: "error",
+            title: "Could not save new variant",
+            description:
+              varJson.error?.details?.[0]?.message ??
+              varJson.message ??
+              "Check SKU and price.",
+          });
+          return;
+        }
+        setAddVarOpen(false);
+        setNewVar({
+          sku: "",
+          weightGrams: 500,
+          price: "",
+          compareAtPrice: "",
+          stock: 0,
+          lowStockLimit: 5,
+          isActive: true,
+        });
+      }
+
+      // Persist any edited variant rows so Save Product Details / Publish never discards them
+      const snapshotById = new Map(
+        savedVariantsSnapshot.filter((v) => v.id).map((v) => [v.id!, v]),
+      );
+      for (const v of variants) {
+        if (!v.id) continue;
+        const orig = snapshotById.get(v.id);
+        const changed =
+          !orig ||
+          orig.sku !== v.sku ||
+          orig.weightGrams !== v.weightGrams ||
+          orig.price !== v.price ||
+          orig.compareAtPrice !== v.compareAtPrice ||
+          orig.lowStockLimit !== v.lowStockLimit ||
+          orig.isActive !== v.isActive;
+        if (!changed) continue;
+
+        const varPatchRes = await fetch(
+          `/api/v1/admin/products/${productId}/variants/${v.id}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sku: v.sku,
+              weightGrams: Number(v.weightGrams),
+              price: v.price.trim() === "" ? null : Number(v.price),
+              compareAtPrice:
+                v.compareAtPrice.trim() === ""
+                  ? null
+                  : Number(v.compareAtPrice),
+              lowStockLimit: Number(v.lowStockLimit),
+              isActive: v.isActive,
+            }),
+          },
+        );
+        const varPatchJson = await varPatchRes.json();
+        if (!varPatchRes.ok || !varPatchJson.success) {
+          pushToast({
+            type: "error",
+            title: `Variant ${v.sku} rejected`,
+            description:
+              varPatchJson.error?.details?.[0]?.message ??
+              varPatchJson.message ??
+              "Check price and SKU.",
+          });
+          return;
+        }
+      }
+
       const res = await fetch(`/api/v1/admin/products/${productId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -387,7 +518,7 @@ export default function ProductEditorClient({
           originCountry: originCountry || null,
           spiceLevel: Number(spiceLevel) || 0,
           accentColor: accentColor || null,
-          status,
+          status: targetStatus,
           isFeatured,
           isBestSeller,
           isNewArrival,
@@ -407,13 +538,24 @@ export default function ProductEditorClient({
         });
         return;
       }
-      pushToast({ type: "success", title: "Product saved" });
+      pushToast({
+        type: "success",
+        title:
+          targetStatus === "ACTIVE"
+            ? "Product published to storefront"
+            : "Product saved",
+      });
       await refreshProduct();
     } catch {
       pushToast({ type: "error", title: "Network error saving product" });
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitProduct(status);
   };
 
   // Image handlers
@@ -659,7 +801,7 @@ export default function ProductEditorClient({
       compareAtPrice: "",
       stock: 0,
       lowStockLimit: 5,
-      isActive: false,
+      isActive: true,
     });
     await refreshProduct();
   };
@@ -721,19 +863,71 @@ export default function ProductEditorClient({
           </h1>
         </div>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-semibold text-[#D4AF37] transition hover:bg-stone-800 disabled:opacity-50"
-        >
-          <Save size={15} />
-          {saving
-            ? "Saving..."
-            : mode === "create"
-              ? "Create Product"
-              : "Save Product Details"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {mode === "edit" && status === "ACTIVE" && slug && (
+            <Link
+              href={`/shop/${slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-[#2E7D32] transition hover:bg-emerald-100"
+            >
+              <ExternalLink size={14} />
+              View on Storefront
+            </Link>
+          )}
+
+          {status !== "ACTIVE" && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => submitProduct("ACTIVE")}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#2E7D32] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
+            >
+              <Send size={14} />
+              {saving
+                ? "Publishing..."
+                : mode === "create"
+                  ? "Create & Publish"
+                  : "Save & Publish"}
+            </button>
+          )}
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1C1917] px-5 py-2.5 text-xs font-semibold text-[#D4AF37] transition hover:bg-stone-800 disabled:opacity-50"
+          >
+            <Save size={15} />
+            {saving
+              ? "Saving..."
+              : mode === "create"
+                ? status === "ACTIVE"
+                  ? "Create Product"
+                  : "Save as Draft"
+                : "Save Product Details"}
+          </button>
+        </div>
       </div>
+
+      {status !== "ACTIVE" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-semibold">
+                {status === "DRAFT"
+                  ? "Draft Product — Hidden from Storefront & Category Pages"
+                  : "Archived Product — Hidden from Storefront"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-amber-800">
+                {publishIssues.length === 0
+                  ? 'All requirements are met. Click "Save & Publish" to make this product live on the website and in its category.'
+                  : `To publish on the storefront: ${publishIssues.join(" ")}`}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Main Column */}
@@ -1089,11 +1283,25 @@ export default function ProductEditorClient({
                         compareAtPrice: "",
                         stock: 0,
                         lowStockLimit: 5,
-                        isActive: false,
+                        isActive: true,
                       },
                     ]);
                   } else {
-                    setAddVarOpen((o) => !o);
+                    setAddVarOpen((o) => {
+                      const next = !o;
+                      if (next && !newVar.sku && slug) {
+                        const prefix = slug
+                          .toUpperCase()
+                          .replace(/[^A-Z0-9]+/g, "-")
+                          .replace(/^-|-$/g, "")
+                          .slice(0, 12);
+                        setNewVar((prev) => ({
+                          ...prev,
+                          sku: `${prefix || "CC"}-${prev.weightGrams}G`,
+                        }));
+                      }
+                      return next;
+                    });
                   }
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 px-3 py-2 text-xs font-medium text-[#1C1917] hover:border-[#D4AF37]"
@@ -1207,7 +1415,12 @@ export default function ProductEditorClient({
                       SKU *
                     </label>
                     <input
-                      required
+                      required={
+                        mode === "edit" ||
+                        status === "ACTIVE" ||
+                        variants.length > 1 ||
+                        v.price.trim() !== ""
+                      }
                       value={v.sku}
                       onChange={(e) =>
                         setVariants((prev) =>

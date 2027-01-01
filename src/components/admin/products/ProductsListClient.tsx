@@ -8,9 +8,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit3,
+  ExternalLink,
   Package,
   Plus,
   Search,
+  Send,
   Star,
 } from "lucide-react";
 import { useToast } from "@/components/admin/shared/ToastProvider";
@@ -196,6 +198,32 @@ export default function ProductsListClient() {
       await reloadProducts();
     } catch {
       pushToast({ type: "error", title: "Network error archiving product" });
+    }
+  };
+
+  const handlePublishSingle = async (product: AdminProductRow) => {
+    try {
+      const res = await fetch(`/api/v1/admin/products/${product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "ACTIVE" }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        pushToast({
+          type: "error",
+          title: "Cannot publish yet",
+          description: json.message ?? "Add an image and active priced variant first.",
+        });
+        return;
+      }
+      pushToast({
+        type: "success",
+        title: `"${product.name}" published to storefront`,
+      });
+      await reloadProducts();
+    } catch {
+      pushToast({ type: "error", title: "Network error publishing product" });
     }
   };
 
@@ -458,6 +486,26 @@ export default function ProductsListClient() {
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
+                      {p.status === "DRAFT" && p.publishReadiness.canPublish && (
+                        <button
+                          type="button"
+                          onClick={() => handlePublishSingle(p)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#2E7D32] px-2.5 py-1 text-[11px] font-semibold text-white"
+                        >
+                          <Send size={11} /> Publish
+                        </button>
+                      )}
+                      {p.status === "ACTIVE" && (
+                        <Link
+                          href={`/shop/${p.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`View ${p.name} on storefront`}
+                          className="rounded-lg border border-stone-200 p-1.5 text-[#2E7D32]"
+                        >
+                          <ExternalLink size={12} />
+                        </Link>
+                      )}
                       <Link
                         href={`/admin/products/${p.id}/edit`}
                         className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-medium text-stone-700"
@@ -581,17 +629,27 @@ export default function ProductsListClient() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                          p.status === "ACTIVE"
-                            ? "bg-emerald-50 text-[#2E7D32]"
-                            : p.status === "DRAFT"
-                              ? "bg-amber-50 text-amber-800"
-                              : "bg-stone-100 text-stone-500"
-                        }`}
-                      >
-                        {p.status}
-                      </span>
+                      <div className="flex flex-col items-start gap-1">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                            p.status === "ACTIVE"
+                              ? "bg-emerald-50 text-[#2E7D32]"
+                              : p.status === "DRAFT"
+                                ? "bg-amber-50 text-amber-800"
+                                : "bg-stone-100 text-stone-500"
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                        {p.status === "DRAFT" && !p.publishReadiness.canPublish && (
+                          <span
+                            className="text-[10px] text-amber-700"
+                            title={p.publishReadiness.issues.join(" ")}
+                          >
+                            Needs setup
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       {p.isFeatured ? (
@@ -607,6 +665,28 @@ export default function ProductsListClient() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
+                        {p.status === "DRAFT" && p.publishReadiness.canPublish && (
+                          <button
+                            type="button"
+                            onClick={() => handlePublishSingle(p)}
+                            title="Publish to storefront"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#2E7D32] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                          >
+                            <Send size={11} /> Publish
+                          </button>
+                        )}
+                        {p.status === "ACTIVE" && (
+                          <Link
+                            href={`/shop/${p.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`View ${p.name} on storefront`}
+                            title="View on storefront"
+                            className="rounded-lg border border-stone-200 p-1.5 text-[#2E7D32] hover:border-[#2E7D32]"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        )}
                         <Link
                           href={`/admin/products/${p.id}/edit`}
                           aria-label={`Edit ${p.name}`}
