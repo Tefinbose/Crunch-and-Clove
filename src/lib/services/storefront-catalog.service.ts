@@ -182,7 +182,7 @@ export async function getStorefrontCategories(options?: {
   homepageOnly?: boolean;
 }): Promise<StorefrontCategoryDTO[]> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+  cacheLife("minutes");
   cacheTag(CATALOG_CACHE_TAGS.categories);
 
   const categories = await prisma.category.findMany({
@@ -212,7 +212,7 @@ export async function getStorefrontProducts(options?: {
   featuredOnly?: boolean;
 }): Promise<StorefrontProductDTO[]> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+  cacheLife("minutes");
   cacheTag(CATALOG_CACHE_TAGS.products, CATALOG_CACHE_TAGS.categories);
 
   const search = options?.search?.trim();
@@ -266,7 +266,7 @@ export async function getStorefrontProductBySlug(
   slug: string,
 ): Promise<StorefrontProductDTO | null> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+  cacheLife("minutes");
   cacheTag(CATALOG_CACHE_TAGS.products, CATALOG_CACHE_TAGS.categories);
 
   const product = await prisma.product.findFirst({
